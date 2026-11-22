@@ -108,7 +108,8 @@ public record IncidentChangeResponse(
     string? OldValue,
     string? NewValue,
     int? ActorUserId,
-    string? ActorName);
+    string? ActorName,
+    int? CommentIndex = null);
 
 public record IncidentCommentResponse(
     int CommentIndex,

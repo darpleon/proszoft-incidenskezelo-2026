@@ -13,6 +13,8 @@ public class IncidentService(AppDbContext context, TimeProvider timeProvider) : 
 {
     private const int MaxSaveAttempts = 3;
 
+    private const string EventsUnavailableMessage = "Some events were not found or are already linked to an incident.";
+
     public async Task<List<IncidentResponse>> GetAllAsync(IncidentQuery query, CancellationToken ct)
     {
         var incidents = await FilterAsync(context.Incidents.AsNoTracking(), query, ct);
@@ -251,7 +253,15 @@ public class IncidentService(AppDbContext context, TimeProvider timeProvider) : 
         incident.UpdateAssignee(assignee, changeContext);
         incident.LinkEvents(events, changeContext);
         context.Incidents.Add(incident);
-        await context.SaveChangesAsync(ct);
+
+        try
+        {
+            await context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ArgumentException(EventsUnavailableMessage);
+        }
 
         return IncidentResponse.From(incident);
     }
@@ -358,7 +368,7 @@ public class IncidentService(AppDbContext context, TimeProvider timeProvider) : 
 
         if (events.Count != distinctIds.Count)
         {
-            throw new ArgumentException("Some events were not found or are already linked to an incident.");
+            throw new ArgumentException(EventsUnavailableMessage);
         }
 
         return events;

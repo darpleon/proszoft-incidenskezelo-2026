@@ -74,6 +74,7 @@ namespace incidenskezelo_backend.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<int?>("IncidentId")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<DateTime>("OccurredAtUtc")

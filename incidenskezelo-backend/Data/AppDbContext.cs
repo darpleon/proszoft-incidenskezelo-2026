@@ -161,6 +161,7 @@ namespace incidenskezelo_backend.Data
 
             modelBuilder.Entity<IncidentCreation>().HasIndex(c => c.OccurredAtUtc);
             modelBuilder.Entity<Event>().HasIndex(evt => new { evt.IncidentId, evt.ServiceId });
+            modelBuilder.Entity<Event>().Property(evt => evt.IncidentId).IsConcurrencyToken();
 
             incident.HasMany(i => i.Events)
                 .WithOne()

@@ -125,6 +125,61 @@ public class IncidentServiceConcurrencyTests
     }
 
 
+    [TestMethod]
+    public async Task CreateAsync_EventLinkedMeanwhile_ThrowsArgumentException()
+    {
+        var evt = AddEvent();
+        _beforeAnnaSaves.RunOnce(() => _benceService.CreateAsync(IncidentRequest("Bence's incident", evt), _bence.UserId, CancellationToken.None));
+
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() =>
+            _annaService.CreateAsync(IncidentRequest("Anna's incident", evt), _anna.UserId, CancellationToken.None));
+    }
+
+
+    [TestMethod]
+    public async Task CreateAsync_EventLinkedMeanwhile_KeepsFirstLink()
+    {
+        var evt = AddEvent();
+        IncidentResponse? bencesIncident = null;
+        _beforeAnnaSaves.RunOnce(async () =>
+            bencesIncident = await _benceService.CreateAsync(IncidentRequest("Bence's incident", evt), _bence.UserId, CancellationToken.None));
+
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() =>
+            _annaService.CreateAsync(IncidentRequest("Anna's incident", evt), _anna.UserId, CancellationToken.None));
+
+        using var freshContext = TestDbContextFactory.Create(_databaseName);
+        var linkedTo = freshContext.Incidents
+            .Where(incident => incident.Events.Any(e => e.EventId == evt.EventId))
+            .Select(incident => incident.PublicId)
+            .Single();
+        Assert.AreEqual(bencesIncident!.Id, linkedTo);
+    }
+
+
+    private static CreateIncidentRequest IncidentRequest(string title, Event evt)
+    {
+        return new CreateIncidentRequest(title, "Test incident.", IncidentPriority.High, EventIds: [evt.EventId]);
+    }
+
+
+    private Event AddEvent()
+    {
+        var evt = new Event
+        {
+            SourceEventId = Guid.NewGuid().ToString(),
+            ServiceId = 1,
+            EventType = EventType.HighErrorRate,
+            Severity = Severity.Error,
+            OccurredAtUtc = DateTime.UtcNow,
+            ReceivedAtUtc = DateTime.UtcNow,
+        };
+        _setupContext.Events.Add(evt);
+        _setupContext.SaveChanges();
+
+        return evt;
+    }
+
+
     private async Task<IncidentResponse> CreateIncidentAsync()
     {
         var request = new CreateIncidentRequest("Database connection lost", "postgres-main refuses connections.", IncidentPriority.High);

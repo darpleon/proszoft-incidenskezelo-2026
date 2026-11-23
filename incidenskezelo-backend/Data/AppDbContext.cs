@@ -149,6 +149,12 @@ namespace incidenskezelo_backend.Data
             incident.Property(i => i.Title).HasMaxLength(IncidentLimits.TitleMaxLength);
             incident.Property(i => i.Description).HasMaxLength(IncidentLimits.DescriptionMaxLength);
 
+            incident.Property(i => i.TitleRevision).IsConcurrencyToken();
+            incident.Property(i => i.DescriptionRevision).IsConcurrencyToken();
+            incident.Property(i => i.PriorityRevision).IsConcurrencyToken();
+            incident.Property(i => i.StatusRevision).IsConcurrencyToken();
+            incident.Property(i => i.AssigneeRevision).IsConcurrencyToken();
+
             incident.HasIndex(i => i.PublicId).IsUnique();
             incident.HasIndex(i => i.Status);
             incident.HasIndex(i => i.Priority);

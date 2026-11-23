@@ -274,7 +274,9 @@ public class IncidentsController(IIncidentService incidentService, EventService 
                 ["field"] = ex.Field,
                 ["currentRevision"] = ex.CurrentRevision,
                 ["currentValue"] = ex.CurrentValue,
-                ["revisions"] = ex.Current
+                ["revisions"] = ex.Current,
+                ["changedBy"] = ex.ChangedBy,
+                ["changedAtUtc"] = ex.ChangedAtUtc
             }
         });
     }

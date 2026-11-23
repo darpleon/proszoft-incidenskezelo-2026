@@ -11,6 +11,8 @@ namespace incidenskezelo_backend.Services;
 
 public class IncidentService(AppDbContext context, TimeProvider timeProvider) : IIncidentService
 {
+    private const int MaxSaveAttempts = 3;
+
     public async Task<List<IncidentResponse>> GetAllAsync(IncidentQuery query, CancellationToken ct)
     {
         var incidents = await FilterAsync(context.Incidents.AsNoTracking(), query, ct);
@@ -254,27 +256,20 @@ public class IncidentService(AppDbContext context, TimeProvider timeProvider) : 
         return IncidentResponse.From(incident);
     }
 
-    public async Task<IncidentResponse?> TransitionAsync(Guid id, IncidentStatus status, int expectedRevision, int actorUserId, CancellationToken ct)
+    public Task<IncidentResponse?> TransitionAsync(Guid id, IncidentStatus status, int expectedRevision, int actorUserId, CancellationToken ct)
     {
-        var incident = await LoadWithHistoryAsync(id, ct);
-
-        if (incident is null)
+        return ApplyAsync(id, actorUserId, (incident, context) =>
         {
-            return null;
-        }
-
-        DemandRevision(incident, "status", expectedRevision, incident.StatusRevision, incident.Status.ToString());
-        incident.TransitionTo(status, NewContext(actorUserId));
-        await context.SaveChangesAsync(ct);
-
-        return IncidentResponse.From(incident);
+            DemandRevision(incident, "status", expectedRevision, incident.StatusRevision, incident.Status.ToString(), incident.StatusHistory);
+            incident.TransitionTo(status, context);
+        }, ct);
     }
 
     public Task<IncidentResponse?> UpdateTitleAsync(Guid id, string title, int expectedRevision, int actorUserId, CancellationToken ct)
     {
         return ApplyAsync(id, actorUserId, (incident, context) =>
         {
-            DemandRevision(incident, "title", expectedRevision, incident.TitleRevision, incident.Title);
+            DemandRevision(incident, "title", expectedRevision, incident.TitleRevision, incident.Title, incident.TitleHistory);
             incident.UpdateTitle(title, context);
         }, ct);
     }
@@ -283,7 +278,7 @@ public class IncidentService(AppDbContext context, TimeProvider timeProvider) : 
     {
         return ApplyAsync(id, actorUserId, (incident, context) =>
         {
-            DemandRevision(incident, "description", expectedRevision, incident.DescriptionRevision, incident.Description);
+            DemandRevision(incident, "description", expectedRevision, incident.DescriptionRevision, incident.Description, incident.DescriptionHistory);
             incident.UpdateDescription(description, context);
         }, ct);
     }
@@ -292,35 +287,53 @@ public class IncidentService(AppDbContext context, TimeProvider timeProvider) : 
     {
         return ApplyAsync(id, actorUserId, (incident, context) =>
         {
-            DemandRevision(incident, "priority", expectedRevision, incident.PriorityRevision, incident.Priority.ToString());
+            DemandRevision(incident, "priority", expectedRevision, incident.PriorityRevision, incident.Priority.ToString(), incident.PriorityHistory);
             incident.UpdatePriority(priority, context);
         }, ct);
     }
 
-    public async Task<IncidentResponse?> UpdateAssigneeAsync(Guid id, int? assigneeUserId, int expectedRevision, int actorUserId, CancellationToken ct)
+    public Task<IncidentResponse?> UpdateAssigneeAsync(Guid id, int? assigneeUserId, int expectedRevision, int actorUserId, CancellationToken ct)
     {
-        var assignee = await FindAssigneeAsync(assigneeUserId, ct);
-
-        return await ApplyAsync(id, actorUserId, (incident, context) =>
+        return ApplyAsync(id, actorUserId, async (incident, context) =>
         {
-            DemandRevision(incident, "assignee", expectedRevision, incident.AssigneeRevision, incident.AssigneeUserId?.ToString() ?? "");
+            var assignee = await FindAssigneeAsync(assigneeUserId, ct);
+            DemandRevision(incident, "assignee", expectedRevision, incident.AssigneeRevision, incident.AssigneeUserId?.ToString() ?? "", incident.AssigneeHistory);
             incident.UpdateAssignee(assignee, context);
         }, ct);
     }
 
-    private async Task<IncidentResponse?> ApplyAsync(Guid id, int actorUserId, Action<Incident, ChangeContext> update, CancellationToken ct)
+    private Task<IncidentResponse?> ApplyAsync(Guid id, int actorUserId, Action<Incident, ChangeContext> update, CancellationToken ct)
     {
-        var incident = await LoadWithHistoryAsync(id, ct);
-
-        if (incident is null)
+        return ApplyAsync(id, actorUserId, (incident, context) =>
         {
-            return null;
+            update(incident, context);
+            return Task.CompletedTask;
+        }, ct);
+    }
+
+    private async Task<IncidentResponse?> ApplyAsync(Guid id, int actorUserId, Func<Incident, ChangeContext, Task> update, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var incident = await LoadWithHistoryAsync(id, ct);
+
+            if (incident is null)
+            {
+                return null;
+            }
+
+            await update(incident, NewContext(actorUserId));
+
+            try
+            {
+                await context.SaveChangesAsync(ct);
+                return IncidentResponse.From(incident);
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < MaxSaveAttempts)
+            {
+                context.ChangeTracker.Clear();
+            }
         }
-
-        update(incident, NewContext(actorUserId));
-        await context.SaveChangesAsync(ct);
-
-        return IncidentResponse.From(incident);
     }
 
     private async Task<User?> FindAssigneeAsync(int? assigneeUserId, CancellationToken ct)
@@ -356,23 +369,31 @@ public class IncidentService(AppDbContext context, TimeProvider timeProvider) : 
         return new ChangeContext(timeProvider.GetUtcNow().UtcDateTime, actorUserId);
     }
 
-    private static void DemandRevision(Incident incident, string field, int expected, int current, string currentValue)
+    private static void DemandRevision(Incident incident, string field, int expected, int current, string currentValue, IEnumerable<IncidentChange> history)
     {
-        if (expected != current)
+        if (expected == current)
         {
-            throw new RevisionConflictException(field, current, currentValue, IncidentRevisions.From(incident));
+            return;
         }
+
+        var latest = history
+            .OrderBy(change => change.OccurredAtUtc)
+            .ThenBy(change => change.Id)
+            .LastOrDefault();
+
+        throw new RevisionConflictException(
+            field, current, currentValue, IncidentRevisions.From(incident), latest?.Actor?.Name, latest?.OccurredAtUtc);
     }
 
     private Task<Incident?> LoadWithHistoryAsync(Guid id, CancellationToken ct)
     {
         return context.Incidents
             .Include(i => i.Creation)
-            .Include(i => i.StatusHistory)
-            .Include(i => i.TitleHistory)
-            .Include(i => i.DescriptionHistory)
-            .Include(i => i.PriorityHistory)
-            .Include(i => i.AssigneeHistory)
+            .Include(i => i.StatusHistory).ThenInclude(c => c.Actor)
+            .Include(i => i.TitleHistory).ThenInclude(c => c.Actor)
+            .Include(i => i.DescriptionHistory).ThenInclude(c => c.Actor)
+            .Include(i => i.PriorityHistory).ThenInclude(c => c.Actor)
+            .Include(i => i.AssigneeHistory).ThenInclude(c => c.Actor)
             .Include(i => i.Assignee)
             .FirstOrDefaultAsync(i => i.PublicId == id, ct);
     }

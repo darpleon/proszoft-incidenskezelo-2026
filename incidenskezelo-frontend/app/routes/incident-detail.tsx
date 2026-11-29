@@ -175,13 +175,11 @@ export default function IncidentDetail({ loaderData }: Route.ComponentProps) {
     return saved;
   };
 
-  const changeTitle = (title: string) =>
-    saveChange("title", title, () => api.Incident.updateTitle(incident.id, title, incident.revisions.title));
+  const changeTitle = (title: string, expectedRevision: number) =>
+    saveChange("title", title, () => api.Incident.updateTitle(incident.id, title, expectedRevision));
 
-  const changeDescription = (description: string) =>
-    saveChange("description", description, () =>
-      api.Incident.updateDescription(incident.id, description, incident.revisions.description),
-    );
+  const changeDescription = (description: string, expectedRevision: number) =>
+    saveChange("description", description, () => api.Incident.updateDescription(incident.id, description, expectedRevision));
 
   const changeStatus = (status: IncidentStatus) => {
     if (status === incident.status) return;

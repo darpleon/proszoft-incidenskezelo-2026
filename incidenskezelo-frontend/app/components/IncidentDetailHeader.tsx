@@ -24,7 +24,7 @@ type IncidentDetailHeaderProps = {
   assignableUsers: IAssignableUser[];
   titleConflict: InlineEditConflict | null;
   fieldConflict: HeaderFieldConflict | null;
-  onTitleSave: (title: string) => Promise<boolean>;
+  onTitleSave: (title: string, expectedRevision: number) => Promise<boolean>;
   onTitleCancel: () => void;
   onStatusChange: (status: IncidentStatus) => void;
   onPriorityChange: (priority: IncidentPriority) => void;
@@ -55,6 +55,7 @@ export function IncidentDetailHeader({
         <InlineEdit
           key={incident.id}
           value={incident.title}
+          revision={incident.revisions.title}
           label="Title"
           maxLength={INCIDENT_TITLE_MAX_LENGTH}
           onSave={onTitleSave}

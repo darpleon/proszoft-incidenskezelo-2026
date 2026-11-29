@@ -5,7 +5,7 @@ import { INCIDENT_DESCRIPTION_MAX_LENGTH } from "~/lib/validation";
 type IncidentOverviewProps = {
   incident: IIncident;
   descriptionConflict: InlineEditConflict | null;
-  onDescriptionSave: (description: string) => Promise<boolean>;
+  onDescriptionSave: (description: string, expectedRevision: number) => Promise<boolean>;
   onDescriptionCancel: () => void;
 };
 
@@ -15,6 +15,7 @@ export function IncidentOverview({ incident, descriptionConflict, onDescriptionS
       <h3 className="mb-1 text-[11.5px] font-semibold text-text-3">Description</h3>
       <InlineEdit
         value={incident.description}
+        revision={incident.revisions.description}
         label="Description"
         maxLength={INCIDENT_DESCRIPTION_MAX_LENGTH}
         onSave={onDescriptionSave}

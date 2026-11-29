@@ -10,9 +10,10 @@ export type InlineEditConflict = {
 
 type InlineEditProps = {
   value: string;
+  revision: number;
   label: string;
   maxLength: number;
-  onSave: (value: string) => Promise<boolean>;
+  onSave: (value: string, expectedRevision: number) => Promise<boolean>;
   onCancel?: () => void;
   conflict?: InlineEditConflict | null;
   multiline?: boolean;
@@ -22,6 +23,7 @@ type InlineEditProps = {
 
 export function InlineEdit({
   value,
+  revision,
   label,
   maxLength,
   onSave,
@@ -32,11 +34,13 @@ export function InlineEdit({
   children,
 }: InlineEditProps) {
   const [draft, setDraft] = useState<string | null>(null);
+  const [draftRevision, setDraftRevision] = useState(revision);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const startEditing = () => {
     setDraft(value);
+    setDraftRevision(revision);
     setError(null);
   };
 
@@ -62,7 +66,7 @@ export function InlineEdit({
     }
 
     setIsSaving(true);
-    const saved = await onSave(trimmed);
+    const saved = await onSave(trimmed, conflict ? revision : draftRevision);
     setIsSaving(false);
     if (saved) {
       close();

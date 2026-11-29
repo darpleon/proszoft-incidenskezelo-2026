@@ -1,13 +1,15 @@
-import { InlineEdit } from "./InlineEdit";
+import { InlineEdit, type InlineEditConflict } from "./InlineEdit";
 import type { IIncident } from "~/interfaces/IIncident";
 import { INCIDENT_DESCRIPTION_MAX_LENGTH } from "~/lib/validation";
 
 type IncidentOverviewProps = {
   incident: IIncident;
-  onDescriptionSave: (description: string) => Promise<void>;
+  descriptionConflict: InlineEditConflict | null;
+  onDescriptionSave: (description: string) => Promise<boolean>;
+  onDescriptionCancel: () => void;
 };
 
-export function IncidentOverview({ incident, onDescriptionSave }: IncidentOverviewProps) {
+export function IncidentOverview({ incident, descriptionConflict, onDescriptionSave, onDescriptionCancel }: IncidentOverviewProps) {
   return (
     <div>
       <h3 className="mb-1 text-[11.5px] font-semibold text-text-3">Description</h3>
@@ -16,6 +18,8 @@ export function IncidentOverview({ incident, onDescriptionSave }: IncidentOvervi
         label="Description"
         maxLength={INCIDENT_DESCRIPTION_MAX_LENGTH}
         onSave={onDescriptionSave}
+        onCancel={onDescriptionCancel}
+        conflict={descriptionConflict}
         multiline
         inputClassName="text-sm leading-relaxed"
       >

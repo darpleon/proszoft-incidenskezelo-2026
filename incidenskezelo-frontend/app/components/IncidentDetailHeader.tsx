@@ -1,8 +1,10 @@
 import { Title } from "@mantine/core";
+import type { ReactNode } from "react";
 import { AssigneeMenu } from "./AssigneeMenu";
+import { FieldConflict, type ConflictAction } from "./ConflictNote";
 import { DetailField } from "./DetailField";
 import { IncidentRef } from "./IncidentRef";
-import { InlineEdit } from "./InlineEdit";
+import { InlineEdit, type InlineEditConflict } from "./InlineEdit";
 import { PriorityMenu } from "./PriorityMenu";
 import { StatusMenu } from "./StatusMenu";
 import type { IIncident, IncidentPriority, IncidentStatus } from "~/interfaces/IIncident";
@@ -11,16 +13,41 @@ import { formatAge } from "~/lib/format";
 import { isOpen } from "~/lib/labels";
 import { INCIDENT_TITLE_MAX_LENGTH } from "~/lib/validation";
 
+export type HeaderFieldConflict = {
+  field: "status" | "priority" | "assignee";
+  message: ReactNode;
+  actions: ConflictAction[];
+};
+
 type IncidentDetailHeaderProps = {
   incident: IIncident;
   assignableUsers: IAssignableUser[];
-  onTitleSave: (title: string) => Promise<void>;
+  titleConflict: InlineEditConflict | null;
+  fieldConflict: HeaderFieldConflict | null;
+  onTitleSave: (title: string) => Promise<boolean>;
+  onTitleCancel: () => void;
   onStatusChange: (status: IncidentStatus) => void;
   onPriorityChange: (priority: IncidentPriority) => void;
   onAssigneeChange: (assigneeUserId: number | null) => void;
 };
 
-export function IncidentDetailHeader({ incident, assignableUsers, onTitleSave, onStatusChange, onPriorityChange, onAssigneeChange }: IncidentDetailHeaderProps) {
+export function IncidentDetailHeader({
+  incident,
+  assignableUsers,
+  titleConflict,
+  fieldConflict,
+  onTitleSave,
+  onTitleCancel,
+  onStatusChange,
+  onPriorityChange,
+  onAssigneeChange,
+}: IncidentDetailHeaderProps) {
+  const conflictProps = (field: HeaderFieldConflict["field"]) => ({
+    opened: fieldConflict?.field === field,
+    message: fieldConflict?.message,
+    actions: fieldConflict?.actions,
+  });
+
   return (
     <div className="px-[22px] pt-[22px] max-[680px]:px-4">
       <IncidentRef id={incident.id} />
@@ -30,6 +57,8 @@ export function IncidentDetailHeader({ incident, assignableUsers, onTitleSave, o
           label="Title"
           maxLength={INCIDENT_TITLE_MAX_LENGTH}
           onSave={onTitleSave}
+          onCancel={onTitleCancel}
+          conflict={titleConflict}
           inputClassName="h-auto min-h-0 py-1 text-2xl leading-tight font-semibold tracking-tight max-[680px]:text-xl"
         >
           <Title order={1} className="text-2xl leading-tight font-semibold tracking-tight max-[680px]:text-xl">
@@ -40,20 +69,26 @@ export function IncidentDetailHeader({ incident, assignableUsers, onTitleSave, o
 
       <div className="mt-[22px] flex flex-wrap items-start gap-y-3">
         <DetailField label="Status">
-          <StatusMenu status={incident.status} onChange={onStatusChange} />
+          <FieldConflict {...conflictProps("status")}>
+            <StatusMenu status={incident.status} onChange={onStatusChange} />
+          </FieldConflict>
         </DetailField>
 
         <DetailField label="Priority">
-          <PriorityMenu priority={incident.priority} onChange={onPriorityChange} />
+          <FieldConflict {...conflictProps("priority")}>
+            <PriorityMenu priority={incident.priority} onChange={onPriorityChange} />
+          </FieldConflict>
         </DetailField>
 
         <DetailField label="Assignee">
-          <AssigneeMenu
-            users={assignableUsers}
-            assigneeUserId={incident.assigneeUserId}
-            assigneeName={incident.assigneeName}
-            onChange={onAssigneeChange}
-          />
+          <FieldConflict {...conflictProps("assignee")}>
+            <AssigneeMenu
+              users={assignableUsers}
+              assigneeUserId={incident.assigneeUserId}
+              assigneeName={incident.assigneeName}
+              onChange={onAssigneeChange}
+            />
+          </FieldConflict>
         </DetailField>
 
         <DetailField label="Open for">

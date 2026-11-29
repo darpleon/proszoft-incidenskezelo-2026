@@ -36,6 +36,10 @@ public record UpdatePriorityRequest(IncidentPriority Priority, int? ExpectedRevi
 
 public record UpdateAssigneeRequest(int? AssigneeUserId, int? ExpectedRevision);
 
+public record LinkEventsRequest(List<long>? EventIds);
+
+public record LinkedEventConflict(long EventId, Guid IncidentId, string? LinkedBy, DateTime? LinkedAtUtc);
+
 public record IncidentRevisions(int Title, int Description, int Priority, int Status, int Assignee)
 {
     public static IncidentRevisions From(Incident incident) =>

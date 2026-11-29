@@ -359,6 +359,73 @@ public class IncidentService(AppDbContext context, TimeProvider timeProvider) : 
         return assignee ?? throw new ArgumentException("The assignee must be an active operator or admin.");
     }
 
+    public async Task<bool> LinkEventsAsync(Guid id, List<long> eventIds, int actorUserId, CancellationToken ct)
+    {
+        var distinctIds = eventIds.Distinct().ToList();
+
+        if (distinctIds.Count == 0)
+        {
+            throw new ArgumentException("Select at least one event.");
+        }
+
+        var incident = await context.Incidents.FirstOrDefaultAsync(i => i.PublicId == id, ct);
+
+        if (incident is null)
+        {
+            return false;
+        }
+
+        var events = await context.Events
+            .Where(evt => distinctIds.Contains(evt.EventId))
+            .ToListAsync(ct);
+
+        if (events.Count != distinctIds.Count)
+        {
+            throw new ArgumentException("Some events were not found.");
+        }
+
+        if (events.Any(evt => evt.IncidentId is not null))
+        {
+            throw await AlreadyLinkedAsync(distinctIds, ct);
+        }
+
+        incident.LinkEvents(events, NewContext(actorUserId));
+
+        try
+        {
+            await context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            context.ChangeTracker.Clear();
+            throw await AlreadyLinkedAsync(distinctIds, ct);
+        }
+
+        return true;
+    }
+
+    private async Task<EventsAlreadyLinkedException> AlreadyLinkedAsync(List<long> eventIds, CancellationToken ct)
+    {
+        var conflicts = await context.Events.AsNoTracking()
+            .Where(evt => eventIds.Contains(evt.EventId) && evt.IncidentId != null)
+            .Select(evt => new LinkedEventConflict(
+                evt.EventId,
+                context.Incidents.Where(i => i.IncidentId == evt.IncidentId).Select(i => i.PublicId).First(),
+                context.IncidentEventLinks
+                    .Where(link => link.EventId == evt.EventId)
+                    .OrderByDescending(link => link.OccurredAtUtc)
+                    .Select(link => link.Actor != null ? link.Actor.Name : null)
+                    .FirstOrDefault(),
+                context.IncidentEventLinks
+                    .Where(link => link.EventId == evt.EventId)
+                    .OrderByDescending(link => link.OccurredAtUtc)
+                    .Select(link => (DateTime?)link.OccurredAtUtc)
+                    .FirstOrDefault()))
+            .ToListAsync(ct);
+
+        return new EventsAlreadyLinkedException(conflicts);
+    }
+
     private async Task<List<Event>> FindUnlinkedEventsAsync(List<long> eventIds, CancellationToken ct)
     {
         var distinctIds = eventIds.Distinct().ToList();

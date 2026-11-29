@@ -110,6 +110,23 @@ public class EventServiceTests
 
 
     [TestMethod]
+    public async Task GetLatestAsync_UnlinkedOnly_SkipsNewerLinkedEvents()
+    {
+        await _eventService.IngestAsync(CreateRequest(summary: "unlinked"), CancellationToken.None);
+        await _eventService.IngestAsync(CreateRequest(summary: "linked"), CancellationToken.None);
+        var incident = Incident.Create("Orders API errors", "POST /orders returns 500.", IncidentPriority.High, new ChangeContext(DateTime.UtcNow, null));
+        incident.Events.Add(_dbContext.Events.Single(evt => evt.Summary == "linked"));
+        _dbContext.Incidents.Add(incident);
+        await _dbContext.SaveChangesAsync();
+
+        var events = await _eventService.GetLatestAsync(1, true, CancellationToken.None);
+
+        Assert.AreEqual(1, events.Count);
+        Assert.AreEqual("unlinked", events[0].Summary);
+    }
+
+
+    [TestMethod]
     public async Task GetByIncidentAsync_UnknownIncident_ReturnsNull()
     {
         var events = await _eventService.GetByIncidentAsync(Guid.NewGuid(), CancellationToken.None);

@@ -56,9 +56,9 @@ public class EventsController : ControllerBase
 
 
     [HttpGet]
-    public async Task<IActionResult> GetLatest(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetLatest([FromQuery] bool unlinked, CancellationToken cancellationToken)
     {
-        var events = await _eventService.GetLatestAsync(LatestEventCount, cancellationToken);
+        var events = await _eventService.GetLatestAsync(LatestEventCount, unlinked, cancellationToken);
 
         return Ok(events);
     }

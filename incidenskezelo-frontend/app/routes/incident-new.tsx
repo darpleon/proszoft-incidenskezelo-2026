@@ -21,10 +21,10 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function clientLoader() {
-  const [events, assignableUsers] = await Promise.allSettled([api.Event.getLatest(), api.User.getAssignable()]);
+  const [events, assignableUsers] = await Promise.allSettled([api.Event.getUnlinked(), api.User.getAssignable()]);
 
   return {
-    events: events.status === "fulfilled" ? events.value.data.filter((event) => event.incidentId === null) : ([] as IEvent[]),
+    events: events.status === "fulfilled" ? events.value.data : ([] as IEvent[]),
     eventsLoadError: events.status === "rejected",
     assignableUsers: assignableUsers.status === "fulfilled" ? assignableUsers.value.data : ([] as IAssignableUser[]),
   };

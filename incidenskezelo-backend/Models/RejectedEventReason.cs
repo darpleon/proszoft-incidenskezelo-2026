@@ -4,4 +4,5 @@ public enum RejectedEventReason
 {
     Malformed,
     Invalid,
+    Duplicate,
 }

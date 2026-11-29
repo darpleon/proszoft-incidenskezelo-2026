@@ -467,7 +467,7 @@ namespace incidenskezelo_backend.Migrations
 
                     b.ToTable("RejectedEvent", null, t =>
                         {
-                            t.HasCheckConstraint("CK_RejectedEvent_Reason", "[Reason] IN ('Malformed', 'Invalid')");
+                            t.HasCheckConstraint("CK_RejectedEvent_Reason", "[Reason] IN ('Malformed', 'Invalid', 'Duplicate')");
 
                             t.HasCheckConstraint("CK_RejectedEvent_Source", "[Source] IN ('Queue', 'Http')");
                         });

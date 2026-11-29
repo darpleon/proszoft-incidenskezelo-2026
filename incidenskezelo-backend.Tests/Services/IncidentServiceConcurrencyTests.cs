@@ -156,6 +156,24 @@ public class IncidentServiceConcurrencyTests
     }
 
 
+    [TestMethod]
+    public async Task LinkEventsAsync_EventLinkedMeanwhile_ThrowsWithTheTakenEvent()
+    {
+        var evt = AddEvent();
+        var annasIncident = await CreateIncidentAsync();
+        IncidentResponse? bencesIncident = null;
+        _beforeAnnaSaves.RunOnce(async () =>
+            bencesIncident = await _benceService.CreateAsync(IncidentRequest("Bence's incident", evt), _bence.UserId, CancellationToken.None));
+
+        var conflict = await Assert.ThrowsExactlyAsync<EventsAlreadyLinkedException>(() =>
+            _annaService.LinkEventsAsync(annasIncident.Id, [evt.EventId], _anna.UserId, CancellationToken.None));
+
+        var linked = conflict.Events.Single();
+        Assert.AreEqual(evt.EventId, linked.EventId);
+        Assert.AreEqual(bencesIncident!.Id, linked.IncidentId);
+    }
+
+
     private static CreateIncidentRequest IncidentRequest(string title, Event evt)
     {
         return new CreateIncidentRequest(title, "Test incident.", IncidentPriority.High, EventIds: [evt.EventId]);

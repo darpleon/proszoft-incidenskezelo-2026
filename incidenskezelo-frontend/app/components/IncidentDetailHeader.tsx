@@ -53,6 +53,7 @@ export function IncidentDetailHeader({
       <IncidentRef id={incident.id} />
       <div className="mt-[3px] max-w-[60ch]">
         <InlineEdit
+          key={incident.id}
           value={incident.title}
           label="Title"
           maxLength={INCIDENT_TITLE_MAX_LENGTH}

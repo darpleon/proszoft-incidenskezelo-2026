@@ -168,9 +168,10 @@ public class EventService
         }
     }
 
-    public async Task<List<EventResponse>> GetLatestAsync(int count, CancellationToken cancellationToken)
+    public async Task<List<EventResponse>> GetLatestAsync(int count, bool unlinkedOnly, CancellationToken cancellationToken)
     {
         return await ToResponses(_dbContext.Events
+            .Where(evt => !unlinkedOnly || evt.IncidentId == null)
             .OrderByDescending(evt => evt.EventId)
             .Take(count))
             .ToListAsync(cancellationToken);

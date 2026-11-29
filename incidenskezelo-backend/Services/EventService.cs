@@ -8,6 +8,7 @@ using System.Text.Json;
 using System;
 using System.Linq;
 using incidenskezelo_backend.Services.IncidentAutomation;
+using System.Data;
 
 namespace incidenskezelo_backend.Services;
 
@@ -70,8 +71,9 @@ public class EventService
                 // A tracker ürítése eltávolítja az előző próbálkozás állapotát.
                 _dbContext.ChangeTracker.Clear();
 
-                await using var transaction =
-                    await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+                await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable,
+                    cancellationToken);
 
                 var result = await IngestWithinTransactionAsync(
                     request,

@@ -35,9 +35,9 @@ export function LinkEventsModal({ incidentId, opened, onClose, onLinked }: LinkE
     setSelectedIds([]);
     setTaken([]);
     setSaveError(null);
-    api.Event.getLatest()
+    api.Event.getUnlinked()
       .then((response) => {
-        setEvents(response.data.filter((event) => event.incidentId === null));
+        setEvents(response.data);
         setLoadError(false);
       })
       .catch(() => setLoadError(true));

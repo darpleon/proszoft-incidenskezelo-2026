@@ -47,6 +47,7 @@ const Incident = {
 
 const Event = {
   getLatest: () => axiosInstance.get<IEvent[]>(`/events`),
+  getUnlinked: () => axiosInstance.get<IEvent[]>(`/events`, { params: { unlinked: true } }),
 };
 
 const RejectedEvent = {

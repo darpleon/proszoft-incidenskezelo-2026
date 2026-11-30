@@ -17,6 +17,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection;
+using incidenskezelo_backend.Services.IncidentAutomation;
 
 namespace incidenskezelo_backend.Tests.Controllers;
 
@@ -45,6 +46,9 @@ public class IncidentValidationTests
 
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddScoped<IIncidentService, IncidentService>();
+        builder.Services.AddScoped<EventService>();
+        builder.Services.AddScoped<IncidentCorrelationService>();
+        builder.Services.AddScoped<AutomaticIncidentService>();
         builder.Services.AddScoped<EventService>();
 
         // A tesztek hitelesített operátorként érik el az incidens végpontot.

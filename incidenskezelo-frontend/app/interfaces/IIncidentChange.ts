@@ -5,6 +5,7 @@ export type IncidentChangeKind =
   | "description"
   | "priority"
   | "assignee"
+  | "comment"
   | "eventLinked"
   | "aiAnalysis";
 
@@ -15,4 +16,5 @@ export interface IIncidentChange {
   newValue: string | null;
   actorUserId: number | null;
   actorName: string | null;
+  commentIndex: number | null;
 }

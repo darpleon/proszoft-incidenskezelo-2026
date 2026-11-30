@@ -92,17 +92,19 @@ function linkHighlights(events: IEvent[], seenIds: Set<number>, history: IIncide
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   try {
-    const [incident, assignableUsers, events, history] = await Promise.all([
+    const [incident, assignableUsers, events, history, comments] = await Promise.all([
       api.Incident.getById(params.incidentId),
       api.User.getAssignable(),
       api.Incident.getEvents(params.incidentId),
       api.Incident.getHistory(params.incidentId),
+      api.Incident.getComments(params.incidentId),
     ]);
     return {
       incident: incident.data,
       assignableUsers: assignableUsers.data,
       events: events.data,
       history: history.data,
+      comments: comments.data,
       loadError: null,
     };
   } catch (error) {
@@ -112,6 +114,7 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
       assignableUsers: [] as IAssignableUser[],
       events: [] as IEvent[],
       history: [] as IIncidentChange[],
+      comments: [] as IComment[],
       loadError: isMissing ? "Incident not found." : "The incident could not be loaded.",
     };
   }
@@ -119,19 +122,26 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 
 function changeErrorMessage(error: unknown) {
   if (isAxiosError(error) && error.response?.status === 409) {
+    if (error.response.data?.title === "Revision conflict") {
+      return typeof error.response.data?.commentIndex === "number"
+        ? "Someone else edited this comment. The list has been refreshed."
+        : "Someone else changed this incident. The page has been refreshed.";
+    }
     return "This status change is not allowed.";
   }
   if (isAxiosError(error) && error.response?.status === 400 && typeof error.response.data?.detail === "string") {
+    return error.response.data.detail;
+  }
+  if (isAxiosError(error) && error.response?.status === 403 && typeof error.response.data?.detail === "string") {
     return error.response.data.detail;
   }
   return "The change could not be saved. Please try again.";
 }
 
 export default function IncidentDetail({ loaderData }: Route.ComponentProps) {
-  const { incident, assignableUsers, events, history, loadError } = loaderData;
+  const { incident, assignableUsers, events, history, comments, loadError } = loaderData;
   const { user } = useAuth();
   const revalidator = useRevalidator();
-  const [allComments, setAllComments] = useState<IComment[]>([]);
   const [changeError, setChangeError] = useState<{ incidentId: string; message: string } | null>(null);
   const [conflict, setConflict] = useState<PendingConflict | null>(null);
   const [isLinkOpen, setIsLinkOpen] = useState(false);
@@ -145,10 +155,6 @@ export default function IncidentDetail({ loaderData }: Route.ComponentProps) {
     seenEventIds.current.set(incident.id, new Set(events.map((event) => event.eventId)));
   }
   const { highlights, linkedByOthers } = linkHighlights(events, seenEventIds.current.get(incident.id)!, history, user?.userId);
-
-  const incidentComments = allComments
-    .filter((comment) => comment.incidentId === incident.id)
-    .sort((a, b) => a.createdAtUtc.localeCompare(b.createdAtUtc));
 
   const saveChange = async (field: ConflictField, mine: ConflictValue, request: () => Promise<unknown>) => {
     setChangeError(null);
@@ -256,27 +262,20 @@ export default function IncidentDetail({ loaderData }: Route.ComponentProps) {
     await revalidator.revalidate();
   };
 
-  const addComment = (body: string) => {
-    if (!user) return;
-
-    const newComment: IComment = {
-      commentId: Date.now(),
-      incidentId: incident.id,
-      authorUserId: user.userId,
-      authorName: user.name,
-      body,
-      createdAtUtc: new Date().toISOString(),
-      editedAtUtc: null,
-    };
-    setAllComments((current) => [...current, newComment]);
+  const saveComment = async (request: () => Promise<unknown>) => {
+    setChangeError(null);
+    try {
+      await request();
+    } catch (error) {
+      setChangeError({ incidentId: incident.id, message: changeErrorMessage(error) });
+    }
+    await revalidator.revalidate();
   };
 
-  const editComment = (commentId: number, body: string) => {
-    const editedAtUtc = new Date().toISOString();
-    setAllComments((current) =>
-      current.map((comment) => (comment.commentId === commentId ? { ...comment, body, editedAtUtc } : comment)),
-    );
-  };
+  const addComment = (body: string) => saveComment(() => api.Incident.addComment(incident.id, body));
+
+  const editComment = (comment: IComment, body: string) =>
+    saveComment(() => api.Incident.updateComment(incident.id, comment.commentIndex, body, comment.bodyRevision));
 
   return (
     <>
@@ -306,7 +305,7 @@ export default function IncidentDetail({ loaderData }: Route.ComponentProps) {
           <Tabs.Tab value="events" leftSection={<IconTimelineEvent size={14} />} rightSection={<TabCount count={events.length} highlighted={linkedByOthers > 0} />}>
             Events
           </Tabs.Tab>
-          <Tabs.Tab value="comments" leftSection={<IconMessage size={14} />} rightSection={<TabCount count={incidentComments.length} />}>
+          <Tabs.Tab value="comments" leftSection={<IconMessage size={14} />} rightSection={<TabCount count={comments.length} />}>
             Comments
           </Tabs.Tab>
           <Tabs.Tab value="ai" leftSection={<IconSparkles size={14} />}>
@@ -351,7 +350,7 @@ export default function IncidentDetail({ loaderData }: Route.ComponentProps) {
             <LinkEventsModal incidentId={incident.id} opened={isLinkOpen} onClose={() => setIsLinkOpen(false)} onLinked={afterLink} />
           </Tabs.Panel>
           <Tabs.Panel value="comments">
-            <CommentList comments={incidentComments} currentUserId={user?.userId} onEdit={editComment} />
+            <CommentList comments={comments} currentUserId={user?.userId} onEdit={editComment} />
             <div className="mt-4 border-t border-line pt-4">
               <CommentForm onSubmit={addComment} />
             </div>

@@ -126,6 +126,21 @@ public class IncidentServiceConcurrencyTests
 
 
     [TestMethod]
+    public async Task UpdateCommentBodyAsync_StaleRevision_ReturnsWhoChangedIt()
+    {
+        var incident = await CreateIncidentAsync();
+        var comment = await _annaService.AddCommentAsync(incident.Id, "original wording", _anna.UserId, CancellationToken.None);
+        await _annaService.UpdateCommentBodyAsync(incident.Id, comment.CommentIndex, "reworded", 0, _anna.UserId, CancellationToken.None);
+
+        var conflict = await Assert.ThrowsExactlyAsync<CommentRevisionConflictException>(() =>
+            _annaService.UpdateCommentBodyAsync(incident.Id, comment.CommentIndex, "stale edit", 0, _anna.UserId, CancellationToken.None));
+
+        Assert.AreEqual("Kovács Anna", conflict.ChangedBy);
+        Assert.AreEqual(_clock.GetUtcNow().UtcDateTime, conflict.ChangedAtUtc);
+    }
+
+
+    [TestMethod]
     public async Task CreateAsync_EventLinkedMeanwhile_ThrowsArgumentException()
     {
         var evt = AddEvent();

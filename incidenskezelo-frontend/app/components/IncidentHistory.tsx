@@ -61,12 +61,12 @@ function AssigneeChange({ from, to }: { from: string | null; to: string | null }
   return <>reassigned it <ValueChange from={from} to={to} /></>;
 }
 
-function DescriptionChange({ from, to }: { from: string; to: string }) {
+function TextChange({ label, from, to }: { label: string; from: string; to: string }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <>
-      edited the description
+      {label}
       <button type="button" className="mt-1 block text-xs font-medium text-petrol hover:underline" onClick={() => setIsOpen(!isOpen)}>
         {isOpen ? "Hide change" : "Show change"}
       </button>
@@ -101,7 +101,15 @@ function ChangeText({ entry }: { entry: HistoryEntry }) {
     case "title":
       return <>renamed it <ValueChange from={change.oldValue ?? ""} to={change.newValue ?? ""} /></>;
     case "description":
-      return <DescriptionChange from={change.oldValue ?? ""} to={change.newValue ?? ""} />;
+      return <TextChange label="edited the description" from={change.oldValue ?? ""} to={change.newValue ?? ""} />;
+    case "comment":
+      return change.oldValue === null ? (
+        <>
+          posted a comment <Value>#{change.commentIndex}</Value>
+        </>
+      ) : (
+        <TextChange label="edited a comment" from={change.oldValue ?? ""} to={change.newValue ?? ""} />
+      );
     case "eventLinked":
       return (
         <>

@@ -1,5 +1,5 @@
 import type { IEvent } from "~/interfaces/IEvent";
-import { formatTime } from "~/lib/format";
+import { formatDateTime } from "~/lib/format";
 import { eventTypeLabels, severityLabels, severityTextColors } from "~/lib/labels";
 import { tableCell, tableHeaderCell } from "~/lib/tableClasses";
 
@@ -28,7 +28,7 @@ export function EventsTable({ events, highlights = {} }: EventsTableProps) {
               className={highlights[event.eventId] ? "bg-petrol-bg" : "hover:bg-panel-2"}
             >
               <td className={`${tableCell} whitespace-nowrap text-text-2`}>EVT-{event.eventId}</td>
-              <td className={`${tableCell} whitespace-nowrap text-text-2`}>{formatTime(event.occurredAtUtc)}</td>
+              <td className={`${tableCell} whitespace-nowrap text-text-2`}>{formatDateTime(event.occurredAtUtc)}</td>
               <td className={`${tableCell} font-medium whitespace-nowrap`}>{event.serviceCode}</td>
               <td className={tableCell}>
                 {eventTypeLabels[event.eventType] ?? event.eventType}

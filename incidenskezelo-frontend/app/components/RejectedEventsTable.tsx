@@ -1,7 +1,7 @@
 import { IconChevronRight } from "@tabler/icons-react";
 import { Fragment, useState } from "react";
 import type { IRejectedEvent } from "~/interfaces/IRejectedEvent";
-import { formatTime } from "~/lib/format";
+import { formatDateTime } from "~/lib/format";
 import { rejectedReasonLabels, rejectedReasonTextColors, rejectedSourceLabels } from "~/lib/labels";
 import { tableCell, tableHeaderCell } from "~/lib/tableClasses";
 
@@ -63,7 +63,7 @@ export function RejectedEventsTable({ rejectedEvents }: RejectedEventsTableProps
                       />
                     </button>
                   </td>
-                  <td className={`${tableCell} whitespace-nowrap text-text-2`}>{formatTime(rejected.receivedAtUtc)}</td>
+                  <td className={`${tableCell} whitespace-nowrap text-text-2`}>{formatDateTime(rejected.receivedAtUtc)}</td>
                   <td className={`${tableCell} font-medium whitespace-nowrap`}>{rejectedSourceLabels[rejected.source]}</td>
                   <td className={`${tableCell} font-semibold whitespace-nowrap ${rejectedReasonTextColors[rejected.reason]}`}>
                     {rejectedReasonLabels[rejected.reason]}

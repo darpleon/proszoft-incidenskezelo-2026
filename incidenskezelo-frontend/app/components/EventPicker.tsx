@@ -5,7 +5,7 @@ import { EmptyState } from "./EmptyState";
 import { OptionalLabel } from "./OptionalLabel";
 import type { ILinkedEventConflict } from "~/interfaces/IConflict";
 import type { IEvent } from "~/interfaces/IEvent";
-import { formatTime } from "~/lib/format";
+import { formatDateTime, formatTime } from "~/lib/format";
 import { eventTypeLabels, severityLabels, severityTextColors } from "~/lib/labels";
 
 type EventPickerProps = {
@@ -113,7 +113,7 @@ export function EventPicker({
                     {severityLabels[event.severity]}
                   </span>
                   <span className="ml-auto text-[11.5px] whitespace-nowrap text-text-3">
-                    EVT-{event.eventId} · {formatTime(event.occurredAtUtc)}
+                    EVT-{event.eventId} · {formatDateTime(event.occurredAtUtc)}
                   </span>
                 </span>
                 <span className="mt-0.5 flex gap-2 text-[11.5px]">

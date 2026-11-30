@@ -190,6 +190,87 @@ public class IncidentServiceTests
 
 
     [TestMethod]
+    public async Task LinkEventsAsync_UnlinkedEvents_LinksThemAndLogsHistory()
+    {
+        var incident = await CreateIncidentAsync();
+        var first = AddEvent();
+        var second = AddEvent();
+
+        var found = await _incidentService.LinkEventsAsync(incident.Id, [first.EventId, second.EventId], _operator.UserId, CancellationToken.None);
+
+        Assert.IsTrue(found);
+        var history = await _incidentService.GetHistoryAsync(incident.Id, CancellationToken.None);
+        Assert.AreEqual(2, history!.Count(entry => entry.Kind == "eventLinked"));
+        Assert.IsTrue(_dbContext.Events.All(evt => evt.IncidentId != null));
+    }
+
+
+    [TestMethod]
+    public async Task LinkEventsAsync_LinkedToOtherIncident_ThrowsWithWhoLinkedIt()
+    {
+        var evt = AddEvent();
+        var other = await CreateIncidentAsync("Other incident", eventIds: [evt.EventId]);
+        var incident = await CreateIncidentAsync();
+
+        var conflict = await Assert.ThrowsExactlyAsync<EventsAlreadyLinkedException>(() =>
+            _incidentService.LinkEventsAsync(incident.Id, [evt.EventId], _operator.UserId, CancellationToken.None));
+
+        var linked = conflict.Events.Single();
+        Assert.AreEqual(evt.EventId, linked.EventId);
+        Assert.AreEqual(other.Id, linked.IncidentId);
+        Assert.AreEqual("Kovács Anna", linked.LinkedBy);
+        Assert.IsNotNull(linked.LinkedAtUtc);
+    }
+
+
+    [TestMethod]
+    public async Task LinkEventsAsync_OneEventTaken_LinksNothing()
+    {
+        var taken = AddEvent();
+        var free = AddEvent();
+        await CreateIncidentAsync("Other incident", eventIds: [taken.EventId]);
+        var incident = await CreateIncidentAsync();
+
+        await Assert.ThrowsExactlyAsync<EventsAlreadyLinkedException>(() =>
+            _incidentService.LinkEventsAsync(incident.Id, [taken.EventId, free.EventId], _operator.UserId, CancellationToken.None));
+
+        Assert.IsNull(_dbContext.Events.Single(evt => evt.EventId == free.EventId).IncidentId);
+    }
+
+
+    [TestMethod]
+    public async Task LinkEventsAsync_NoEvents_ThrowsArgumentException()
+    {
+        var incident = await CreateIncidentAsync();
+
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() =>
+            _incidentService.LinkEventsAsync(incident.Id, [], _operator.UserId, CancellationToken.None));
+    }
+
+
+    [TestMethod]
+    public async Task LinkEventsAsync_UnknownEvent_ThrowsArgumentException()
+    {
+        var incident = await CreateIncidentAsync();
+
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() =>
+            _incidentService.LinkEventsAsync(incident.Id, [999], _operator.UserId, CancellationToken.None));
+    }
+
+
+    [TestMethod]
+    public async Task LinkEventsAsync_UnknownIncident_ReturnsFalse()
+    {
+        var evt = AddEvent();
+
+        var found = await _incidentService.LinkEventsAsync(Guid.NewGuid(), [evt.EventId], _operator.UserId, CancellationToken.None);
+
+        Assert.IsFalse(found);
+        Assert.IsNull(_dbContext.Events.Single().IncidentId);
+    }
+
+
+    [TestMethod]
     public async Task GetAllAsync_NoFilter_ReturnsAllNewestFirst()
     {
         await CreateIncidentAsync("Older");

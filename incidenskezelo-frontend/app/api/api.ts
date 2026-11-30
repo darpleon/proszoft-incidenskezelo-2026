@@ -32,6 +32,7 @@ const Incident = {
   create: (request: ICreateIncidentRequest) => axiosInstance.post<IIncident>(`/incidents`, request),
   getEvents: (id: string) => axiosInstance.get<IEvent[]>(`/incidents/${id}/events`),
   getHistory: (id: string) => axiosInstance.get<IIncidentChange[]>(`/incidents/${id}/history`),
+  linkEvents: (id: string, eventIds: number[]) => axiosInstance.post<IEvent[]>(`/incidents/${id}/events`, { eventIds }),
   updateTitle: (id: string, title: string, expectedRevision: number) =>
     axiosInstance.patch<IIncident>(`/incidents/${id}/title`, { title, expectedRevision }),
   updateDescription: (id: string, description: string, expectedRevision: number) =>
@@ -46,6 +47,7 @@ const Incident = {
 
 const Event = {
   getLatest: () => axiosInstance.get<IEvent[]>(`/events`),
+  getUnlinked: () => axiosInstance.get<IEvent[]>(`/events`, { params: { unlinked: true } }),
 };
 
 const RejectedEvent = {

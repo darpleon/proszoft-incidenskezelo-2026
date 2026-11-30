@@ -209,6 +209,39 @@ public class IncidentsController(IIncidentService incidentService, EventService 
         }
     }
 
+    [HttpPost("{id}/events")]
+    [ProducesResponseType(typeof(List<EventResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<List<EventResponse>>> LinkEvents(Guid id, LinkEventsRequest request, CancellationToken ct)
+    {
+        try
+        {
+            if (!await incidentService.LinkEventsAsync(id, request.EventIds ?? [], CurrentUserId(), ct))
+            {
+                return Missing(id);
+            }
+        }
+        catch (ArgumentException ex)
+        {
+            return Invalid([ex.Message]);
+        }
+        catch (EventsAlreadyLinkedException ex)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Title = "Events already linked",
+                Detail = ex.Message,
+                Status = StatusCodes.Status409Conflict,
+                Extensions = { ["events"] = ex.Events }
+            });
+        }
+
+        var events = await eventService.GetByIncidentAsync(id, ct);
+        return events is null ? Missing(id) : events;
+    }
+
     [HttpGet("{id}/events")]
     [ProducesResponseType(typeof(List<EventResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -274,7 +307,9 @@ public class IncidentsController(IIncidentService incidentService, EventService 
                 ["field"] = ex.Field,
                 ["currentRevision"] = ex.CurrentRevision,
                 ["currentValue"] = ex.CurrentValue,
-                ["revisions"] = ex.Current
+                ["revisions"] = ex.Current,
+                ["changedBy"] = ex.ChangedBy,
+                ["changedAtUtc"] = ex.ChangedAtUtc
             }
         });
     }

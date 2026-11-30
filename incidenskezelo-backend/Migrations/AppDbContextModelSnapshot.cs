@@ -74,6 +74,7 @@ namespace incidenskezelo_backend.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<int?>("IncidentId")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<DateTime>("OccurredAtUtc")
@@ -372,6 +373,7 @@ namespace incidenskezelo_backend.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IncidentId"));
 
                     b.Property<int>("AssigneeRevision")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<int?>("AssigneeUserId")
@@ -383,6 +385,7 @@ namespace incidenskezelo_backend.Migrations
                         .HasColumnType("nvarchar(4000)");
 
                     b.Property<int>("DescriptionRevision")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("Priority")
@@ -391,6 +394,7 @@ namespace incidenskezelo_backend.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<int>("PriorityRevision")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<Guid>("PublicId")
@@ -402,6 +406,7 @@ namespace incidenskezelo_backend.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<int>("StatusRevision")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("Title")
@@ -410,6 +415,7 @@ namespace incidenskezelo_backend.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<int>("TitleRevision")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.HasKey("IncidentId");
@@ -461,7 +467,7 @@ namespace incidenskezelo_backend.Migrations
 
                     b.ToTable("RejectedEvent", null, t =>
                         {
-                            t.HasCheckConstraint("CK_RejectedEvent_Reason", "[Reason] IN ('Malformed', 'Invalid')");
+                            t.HasCheckConstraint("CK_RejectedEvent_Reason", "[Reason] IN ('Malformed', 'Invalid', 'Duplicate')");
 
                             t.HasCheckConstraint("CK_RejectedEvent_Source", "[Source] IN ('Queue', 'Http')");
                         });

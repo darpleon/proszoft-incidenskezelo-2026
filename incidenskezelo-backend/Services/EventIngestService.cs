@@ -49,7 +49,9 @@ public class EventIngestService
     {
         var outcome = await ProcessAsync(body, cancellationToken);
 
-        if (outcome.Status is EventIngestOutcomeStatus.Malformed or EventIngestOutcomeStatus.Invalid)
+        if (outcome.Status is EventIngestOutcomeStatus.Malformed
+            or EventIngestOutcomeStatus.Invalid
+            or EventIngestOutcomeStatus.AlreadyReceived)
         {
             var recorded = await TryRecordRejectedAsync(body, source, outcome, cancellationToken);
             return outcome with { Recorded = recorded };
@@ -65,19 +67,30 @@ public class EventIngestService
         EventIngestOutcome outcome,
         CancellationToken cancellationToken)
     {
-        var reason = outcome.Status == EventIngestOutcomeStatus.Malformed
-            ? RejectedEventReason.Malformed
-            : RejectedEventReason.Invalid;
+        var reason = outcome.Status switch
+        {
+            EventIngestOutcomeStatus.Malformed => RejectedEventReason.Malformed,
+            EventIngestOutcomeStatus.Invalid => RejectedEventReason.Invalid,
+            EventIngestOutcomeStatus.AlreadyReceived => RejectedEventReason.Duplicate,
+            _ => throw new InvalidOperationException(
+                $"Cannot record outcome '{outcome.Status}' as a rejected event.")
+        };
 
         try
         {
             await using var scope = _scopeFactory.CreateAsyncScope();
             var rejectedEventService = scope.ServiceProvider.GetRequiredService<RejectedEventService>();
 
+            var existingEventId = outcome.Event?.EventId.ToString() ?? "unknown";
+
+            var error = outcome.Status == EventIngestOutcomeStatus.AlreadyReceived
+                ? $"Duplicate event ignored. Existing EventId: {existingEventId}."
+                : outcome.Error ?? string.Empty;
+
             await rejectedEventService.RecordAsync(
                 source,
                 reason,
-                outcome.Error ?? string.Empty,
+                error,
                 Encoding.UTF8.GetString(body.Span),
                 cancellationToken);
 

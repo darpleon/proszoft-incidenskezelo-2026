@@ -1,6 +1,6 @@
 {
   "id": "out-of-order-events",
-  "name": "Out-of-order event delivery",
+  "name": "Out-of-order event delivery 22.6b",
   "steps": [
     {
       "delaySeconds": 0,

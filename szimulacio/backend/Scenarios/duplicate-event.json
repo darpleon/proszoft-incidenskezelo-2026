@@ -1,6 +1,6 @@
 {
   "id": "duplicate-event",
-  "name": "Duplicate event delivery",
+  "name": "Duplicate event delivery 22.6a",
   "steps": [
     {
       "delaySeconds": 0,

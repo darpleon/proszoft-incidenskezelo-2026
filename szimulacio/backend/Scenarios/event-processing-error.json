@@ -1,6 +1,6 @@
 {
   "id": "event-processing-error",
-  "name": "Event Processing Errors",
+  "name": "Event Processing Errors 22.5",
   "steps": [
     {
       "delaySeconds": 0,

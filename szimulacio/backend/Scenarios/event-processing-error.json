@@ -1,33 +1,27 @@
 {
   "id": "event-processing-error",
-  "name": "Event Processing Errors (22.5)",
+  "name": "Event Processing Errors",
   "steps": [
     {
-      "delaySeconds": 10,
-      "correlationKey": "event-processing-error 1",
+      "delaySeconds": 0,
+      "correlationKey": "event-processing-error-unknown-service",
       "serviceCode": "phantom-sv",
       "eventType": "HighLatency",
       "severity": "Warning",
-      "summary": "Validation test: the event contains an unknown service code",
+      "summary": "Validation test: unknown service code",
       "payload": null
     },
     {
-      "delaySeconds": 10,
-      "correlationKey": "event-processing-error 2",
-      "serviceCode": "orders-api",
-      "eventType": "HighLatency",
-      "severity": "Warning",
-      "summary": "Validation test: use the supported enum value as a stand-in for an unknown event type",
-      "payload": null
+      "delaySeconds": 5,
+      "rawJson": "{\"serviceCode\":\"orders-api\",\"eventType\":\"UnknownEvent\",\"severity\":\"Warning\",\"occurredAtUtc\":\"2026-11-30T12:00:00Z\",\"summary\":\"Validation test: unknown event type\",\"payload\":null,\"correlationKey\":\"event-processing-error-unknown-type\"}"
     },
     {
-      "delaySeconds": 10,
-      "correlationKey": "event-processing-error 3",
-      "serviceCode": "orders-api",
-      "eventType": "HighLatency",
-      "severity": "Warning",
-      "summary": "Validation test: the event contains an unsupported severity value",
-      "payload": null
+      "delaySeconds": 5,
+      "rawJson": "{\"serviceCode\":\"orders-api\",\"eventType\":\"HighLatency\",\"severity\":\"Emergency\",\"occurredAtUtc\":\"2026-11-30T12:00:05Z\",\"summary\":\"Validation test: unknown severity\",\"payload\":null,\"correlationKey\":\"event-processing-error-unknown-severity\"}"
+    },
+    {
+      "delaySeconds": 5,
+      "rawJson": "{\"serviceCode\":\"orders-api\",\"eventType\":\"HighLatency\","
     }
   ]
 }

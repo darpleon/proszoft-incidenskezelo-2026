@@ -99,6 +99,14 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
       api.Incident.getHistory(params.incidentId),
       api.Incident.getComments(params.incidentId),
     ]);
+    return {
+      incident: incident.data,
+      assignableUsers: assignableUsers.data,
+      events: events.data,
+      history: history.data,
+      comments: comments.data,
+      loadError: null,
+    };
   } catch (error) {
     const isMissing = isAxiosError(error) && (error.response?.status === 404 || error.response?.status === 400);
     return {

@@ -1,0 +1,39 @@
+{
+  "id": "service-outage",
+  "name": "Web Portal Outage (22.1)",
+  "steps": [
+    {
+      "delaySeconds": 0,
+      "correlationKey": "service-outage-web-portal",
+      "serviceCode": "web-portal",
+      "eventType": "HighLatency",
+      "severity": "Warning",
+      "summary": "The web application's response time is increasing",
+      "payload": {
+        "responseTimeMs": 300
+      }
+    },
+    {
+      "delaySeconds": 10,
+      "correlationKey": "service-outage-web-portal",
+      "serviceCode": "web-portal",
+      "eventType": "HighErrorRate",
+      "severity": "Error",
+      "summary": "The web application's error rate is increasing",
+      "payload": {
+        "errorRatePercent": 16
+      }
+    },
+    {
+      "delaySeconds": 10,
+      "correlationKey": "service-outage-web-portal",
+      "serviceCode": "web-portal",
+      "eventType": "ServiceDown",
+      "severity": "Critical",
+      "summary": "The web application is unavailable",
+      "payload": {
+        "consecutiveFailedChecks": 3
+      }
+    }
+  ]
+}

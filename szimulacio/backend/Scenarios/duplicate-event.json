@@ -1,0 +1,25 @@
+{
+  "id": "duplicate-event",
+  "name": "Duplicate event delivery 22.6a",
+  "steps": [
+    {
+      "delaySeconds": 0,
+      "correlationKey": "duplicate-event",
+      "serviceCode": "orders-api",
+      "eventType": "ServiceDown",
+      "severity": "Critical",
+      "summary": "The orders API has become unavailable",
+      "payload": {
+        "eventRole": "original"
+      }
+    },
+    {
+      "delaySeconds": 5,
+      "repeatPreviousEvent": true
+    },
+    {
+      "delaySeconds": 5,
+      "repeatPreviousEvent": true
+    }
+  ]
+}

@@ -41,26 +41,72 @@ public class ScenarioRunner
             "Scenario {ScenarioId} started.",
             scenario.Id);
 
+        // Egy időalap az egész forgatókönyvhöz, nem külön-külön minden lépéshez.
+        var scenarioStartedAtUtc = DateTime.UtcNow;
+
+        // Ebben tároljuk az utoljára létrehozott eseményt újraküldéshez.
+        SimulationEvent? previousEvent = null;
+
         try
         {
             foreach (var step in scenario.Steps)
             {
                 await Task.Delay(TimeSpan.FromSeconds(step.DelaySeconds));
 
-                var simulatedEvent = new SimulationEvent
-                {
-                    CorrelationKey = step.CorrelationKey,
-                    ServiceCode = step.ServiceCode,
-                    EventType = step.EventType,
-                    Severity = step.Severity,
-                    OccurredAtUtc = step.OccurredAtUtc ?? DateTime.UtcNow,
-                    Summary = step.Summary,
-                    Payload = step.Payload
-                };
+                EventPublishResult result;
 
-                var result = await _publisher.PublishAsync(
-                    simulatedEvent,
-                    CancellationToken.None);
+                if (step.RawJson is not null)
+                {
+                    if (step.RepeatPreviousEvent)
+                    {
+                        throw new InvalidOperationException(
+                            $"Scenario '{scenario.Id}' cannot use RawJson and RepeatPreviousEvent in the same step.");
+                    }
+
+                    // Raw lépés után nincs SimulationEvent példány, amit az ismétlő lépés használhatna.
+                    previousEvent = null;
+
+                    _logger.LogInformation(
+                        "Raw JSON event from scenario {ScenarioId} is being published.",
+                        scenario.Id);
+
+                    result = await _publisher.PublishRawAsync(
+                        step.RawJson,
+                        CancellationToken.None);
+                }
+                else
+                {
+                    SimulationEvent simulatedEvent;
+
+                    if (step.RepeatPreviousEvent)
+                    {
+                        simulatedEvent = previousEvent
+                            ?? throw new InvalidOperationException(
+                                $"Scenario '{scenario.Id}' cannot repeat an event before one has been created.");
+                    }
+                    else
+                    {
+                        simulatedEvent = new SimulationEvent
+                        {
+                            CorrelationKey = step.CorrelationKey,
+                            ServiceCode = step.ServiceCode,
+                            EventType = step.EventType,
+                            Severity = step.Severity,
+                            OccurredAtUtc = step.OccurredAtUtc
+                                ?? (step.OccurredAtOffsetSeconds is int offsetSeconds
+                                    ? scenarioStartedAtUtc.AddSeconds(offsetSeconds)
+                                    : DateTime.UtcNow),
+                            Summary = step.Summary,
+                            Payload = step.Payload
+                        };
+
+                        previousEvent = simulatedEvent;
+                    }
+
+                    result = await _publisher.PublishAsync(
+                        simulatedEvent,
+                        CancellationToken.None);
+                }
 
                 if (result.IsPublished)
                 {

@@ -1,0 +1,42 @@
+{
+  "id": "out-of-order-events",
+  "name": "Out-of-order event delivery 22.6b",
+  "steps": [
+    {
+      "delaySeconds": 0,
+      "occurredAtOffsetSeconds": -20,
+      "correlationKey": "out-of-order-events",
+      "serviceCode": "postgres-main",
+      "eventType": "DbConnectionError",
+      "severity": "Critical",
+      "summary": "The database connection has failed",
+      "payload": {
+        "eventRole": "database-failure"
+      }
+    },
+    {
+      "delaySeconds": 3,
+      "occurredAtOffsetSeconds": 0,
+      "correlationKey": "out-of-order-events",
+      "serviceCode": "postgres-main",
+      "eventType": "ServiceRecovered",
+      "severity": "Info",
+      "summary": "The database has recovered",
+      "payload": {
+        "eventRole": "database-recovered"
+      }
+    },
+    {
+      "delaySeconds": 3,
+      "occurredAtOffsetSeconds": -60,
+      "correlationKey": "out-of-order-events",
+      "serviceCode": "postgres-main",
+      "eventType": "DbConnectionError",
+      "severity": "Critical",
+      "summary": "Delayed delivery: an earlier database failure arrived after recovery",
+      "payload": {
+        "eventRole": "delayed-database-failure"
+      }
+    }
+  ]
+}

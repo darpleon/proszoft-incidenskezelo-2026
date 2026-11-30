@@ -18,7 +18,7 @@
       "delaySeconds": 10,
       "correlationKey": "shared-database-failure",
       "serviceCode": "orders-api",
-      "eventType": "JobFailed",
+      "eventType": "DependencyFailure",
       "severity": "Error",
       "summary": "A backend API database query has failed",
       "payload": {

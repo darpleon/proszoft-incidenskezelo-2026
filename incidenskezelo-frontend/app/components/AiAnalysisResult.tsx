@@ -30,8 +30,10 @@ export function AiAnalysisResult({ analysis, events }: AiAnalysisResultProps) {
         </AiSection>
       )}
 
-      {analysis.probableCauses.length > 0 && (
-        <AiSection title="Likely causes">
+      <AiSection title="Likely causes">
+        {analysis.probableCauses.length === 0 ? (
+          <p className="text-sm text-text-2">No likely cause found from the available data.</p>
+        ) : (
           <ul>
             {analysis.probableCauses.map((cause, index) => (
               <li key={index} className="flex items-baseline gap-4 border-t border-[#eff2f1] py-2 text-sm first:border-t-0">
@@ -42,8 +44,8 @@ export function AiAnalysisResult({ analysis, events }: AiAnalysisResultProps) {
               </li>
             ))}
           </ul>
-        </AiSection>
-      )}
+        )}
+      </AiSection>
 
       {analysis.suggestedActions.length > 0 && (
         <AiSection title="Suggested next steps">

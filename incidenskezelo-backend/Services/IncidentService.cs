@@ -30,6 +30,7 @@ public class IncidentService(AppDbContext context, TimeProvider timeProvider) : 
             .Include(i => i.PriorityHistory)
             .Include(i => i.AssigneeHistory)
             .Include(i => i.Assignee)
+            .Include(i => i.Events).ThenInclude(evt => evt.Service)
             .OrderByDescending(i => i.Creation.OccurredAtUtc)
             .Select(i => IncidentResponse.From(i))
             .ToListAsync(ct);
@@ -165,6 +166,7 @@ public class IncidentService(AppDbContext context, TimeProvider timeProvider) : 
             .Include(i => i.PriorityHistory)
             .Include(i => i.AssigneeHistory)
             .Include(i => i.Assignee)
+            .Include(i => i.Events).ThenInclude(evt => evt.Service)
             .Select(i => IncidentResponse.From(i))
             .FirstOrDefaultAsync(ct);
     }
@@ -574,6 +576,7 @@ public class IncidentService(AppDbContext context, TimeProvider timeProvider) : 
     {
         var distinctIds = eventIds.Distinct().ToList();
         var events = await context.Events
+            .Include(evt => evt.Service)
             .Where(evt => distinctIds.Contains(evt.EventId) && evt.IncidentId == null)
             .ToListAsync(ct);
 
@@ -616,6 +619,7 @@ public class IncidentService(AppDbContext context, TimeProvider timeProvider) : 
             .Include(i => i.PriorityHistory).ThenInclude(c => c.Actor)
             .Include(i => i.AssigneeHistory).ThenInclude(c => c.Actor)
             .Include(i => i.Assignee)
+            .Include(i => i.Events).ThenInclude(evt => evt.Service)
             .FirstOrDefaultAsync(i => i.PublicId == id, ct);
     }
 

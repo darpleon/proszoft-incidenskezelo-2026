@@ -51,6 +51,8 @@ public record IncidentRevisions(int Title, int Description, int Priority, int St
         new(incident.TitleRevision, incident.DescriptionRevision, incident.PriorityRevision, incident.StatusRevision, incident.AssigneeRevision);
 }
 
+public record AffectedServiceResponse(string Code, string Name);
+
 public record IncidentResponse(
     Guid Id,
     string Title,
@@ -62,7 +64,8 @@ public record IncidentResponse(
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
     DateTime? ClosedAtUtc,
-    IncidentRevisions Revisions)
+    IncidentRevisions Revisions,
+    List<AffectedServiceResponse> AffectedServices)
 {
     public static IncidentResponse From(Incident incident)
     {
@@ -81,7 +84,19 @@ public record IncidentResponse(
             incident.Creation.OccurredAtUtc,
             LatestChangeUtc(incident),
             closedAt,
-            IncidentRevisions.From(incident));
+            IncidentRevisions.From(incident),
+            AffectedServicesOf(incident));
+    }
+
+    private static List<AffectedServiceResponse> AffectedServicesOf(Incident incident)
+    {
+        return incident.Events
+            .Where(evt => evt.Service is not null)
+            .OrderBy(evt => evt.EventId)
+            .Select(evt => evt.Service)
+            .DistinctBy(service => service.ServiceId)
+            .Select(service => new AffectedServiceResponse(service.Code, service.Name))
+            .ToList();
     }
 
     private static DateTime LatestChangeUtc(Incident incident)

@@ -1,5 +1,6 @@
 import { Title } from "@mantine/core";
 import type { ReactNode } from "react";
+import { AffectedServices } from "./AffectedServices";
 import { AssigneeMenu } from "./AssigneeMenu";
 import { FieldConflict, type ConflictAction } from "./ConflictNote";
 import { DetailField } from "./DetailField";
@@ -91,6 +92,10 @@ export function IncidentDetailHeader({
               onChange={onAssigneeChange}
             />
           </FieldConflict>
+        </DetailField>
+
+        <DetailField label="Services">
+          <AffectedServices services={incident.affectedServices} />
         </DetailField>
 
         <DetailField label="Open for">

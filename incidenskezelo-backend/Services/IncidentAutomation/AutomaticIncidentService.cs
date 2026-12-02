@@ -4,6 +4,7 @@ using incidenskezelo_backend.Models.Incident;
 using incidenskezelo_backend.Models.Incident.Changes;
 using incidenskezelo_backend.Services.IncidentAutomation;
 using System.Globalization;
+using System.Text.Json;
 
 namespace incidenskezelo_backend.Services.IncidentAutomation;
 
@@ -22,8 +23,10 @@ public sealed class AutomaticIncidentService(
             : evt.Summary.Trim();
 
         var title = $"{service.Name} - {familyName}";
+        var scenarioDescription = ReadScenarioDescription(evt.PayloadJson);
         var description =
             "Automatically created from an incoming event.\n\n" +
+            (scenarioDescription is null ? string.Empty : $"{scenarioDescription}\n\n") +
             $"Affected service: {service.Name} ({service.Code})\n" +
             $"Failure family: {familyName}\n" +
             $"Initial event: {evt.EventType}\n" +
@@ -76,6 +79,34 @@ public sealed class AutomaticIncidentService(
 
     private ChangeContext NewContext() =>
         new(timeProvider.GetUtcNow().UtcDateTime, ActorUserId: null);
+
+    private static string? ReadScenarioDescription(string? payloadJson)
+    {
+        if (string.IsNullOrWhiteSpace(payloadJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(payloadJson);
+
+            if (document.RootElement.ValueKind != JsonValueKind.Object ||
+                !document.RootElement.TryGetProperty("scenarioDescription", out var value) ||
+                value.ValueKind != JsonValueKind.String)
+            {
+                return null;
+            }
+
+            var text = value.GetString()?.Trim();
+
+            return string.IsNullOrEmpty(text) ? null : text;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     private static string GetFamilyName(IncidentFamily family) =>
         family switch

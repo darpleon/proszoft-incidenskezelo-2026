@@ -348,6 +348,38 @@ public class ScenarioRunnerTests
         Assert.AreEqual(3, publisher.CallCount);
     }
 
+    [TestMethod]
+    public async Task TryStart_ScenarioWithDescription_AddsDescriptionToPayload()
+    {
+        var publisher = new RecordingEventPublisher();
+        var runner = CreateRunner(publisher);
+        var scenario = CreateScenario(
+            new ScenarioStep
+            {
+                ServiceCode = "orders-api",
+                EventType = EventType.HighLatency,
+                Severity = Severity.Warning,
+                Payload = new { responseTimeMs = 300 }
+            },
+            new ScenarioStep
+            {
+                ServiceCode = "orders-api",
+                EventType = EventType.ServiceDown,
+                Severity = Severity.Critical
+            });
+        scenario.Description = "Test description";
+
+        Assert.IsTrue(runner.TryStart(scenario));
+
+        var publishedEvents = await publisher.WaitForEventCountAsync(2);
+        var first = JsonSerializer.SerializeToElement(publishedEvents[0].Payload);
+        var second = JsonSerializer.SerializeToElement(publishedEvents[1].Payload);
+
+        Assert.AreEqual(300, first.GetProperty("responseTimeMs").GetInt32());
+        Assert.AreEqual("Test description", first.GetProperty("scenarioDescription").GetString());
+        Assert.AreEqual("Test description", second.GetProperty("scenarioDescription").GetString());
+    }
+
     private static ScenarioRunner CreateRunner(IEventPublisher publisher)
     {
         return new ScenarioRunner(

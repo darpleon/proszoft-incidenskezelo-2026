@@ -210,6 +210,36 @@ public class EventServiceTests
     }
 
     [TestMethod]
+    public async Task IngestAsync_PayloadHasScenarioDescription_AddsItToIncidentDescription()
+    {
+        await _eventService.IngestAsync(
+            CreateRequest(payload: CreatePayload("""{"scenarioDescription":"Spec 22.3: orders-api slows down step by step."}""")),
+            CancellationToken.None);
+
+        var incident = _dbContext.Incidents.Single();
+
+        StringAssert.StartsWith(
+            incident.Description,
+            "Automatically created from an incoming event.\n\nSpec 22.3: orders-api slows down step by step.\n\nAffected service:");
+    }
+
+
+    [TestMethod]
+    public async Task IngestAsync_PayloadWithoutScenarioDescription_KeepsDefaultIncidentDescription()
+    {
+        await _eventService.IngestAsync(
+            CreateRequest(payload: CreatePayload("""{"responseTimeMs":300}""")),
+            CancellationToken.None);
+
+        var incident = _dbContext.Incidents.Single();
+
+        StringAssert.StartsWith(
+            incident.Description,
+            "Automatically created from an incoming event.\n\nAffected service:");
+    }
+
+
+    [TestMethod]
     public async Task IngestAsync_SameServiceAndIncidentFamily_AttachesToExistingIncident()
     {
         var first = await _eventService.IngestAsync(

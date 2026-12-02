@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using backend.Models;
 
 namespace backend.Services;
@@ -37,7 +38,10 @@ public class ScenarioRunner
         return true;
     }
 
-    private static SimulationEvent CreateEvent(ScenarioStep step, DateTime startedAtUtc)
+    private static SimulationEvent CreateEvent(
+        Scenario scenario,
+        ScenarioStep step,
+        DateTime startedAtUtc)
     {
         return new SimulationEvent
         {
@@ -47,8 +51,29 @@ public class ScenarioRunner
             Severity = step.Severity,
             OccurredAtUtc = GetOccurredAtUtc(step, startedAtUtc),
             Summary = step.Summary,
-            Payload = step.Payload
+            Payload = AddScenarioDescription(step.Payload, scenario.Description)
         };
+    }
+
+    private static object? AddScenarioDescription(object? payload, string description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return payload;
+        }
+
+        var payloadNode = payload is null
+            ? new JsonObject()
+            : JsonSerializer.SerializeToNode(payload);
+
+        if (payloadNode is not JsonObject payloadObject)
+        {
+            return payload;
+        }
+
+        payloadObject["scenarioDescription"] = description;
+
+        return payloadObject;
     }
 
     private static DateTime GetOccurredAtUtc(ScenarioStep step, DateTime startedAtUtc)
@@ -99,7 +124,7 @@ public class ScenarioRunner
                 {
                     var simulatedEvent = step.RepeatOfStep is { } repeatedIndex
                         ? sentEvents[repeatedIndex]
-                        : CreateEvent(step, startedAtUtc);
+                        : CreateEvent(scenario, step, startedAtUtc);
 
                     sentEvents[index] = simulatedEvent;
 

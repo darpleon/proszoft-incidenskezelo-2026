@@ -1,3 +1,5 @@
+import { IconExternalLink } from "@tabler/icons-react";
+import { Link } from "react-router";
 import type { IEvent } from "~/interfaces/IEvent";
 import { formatDateTime } from "~/lib/format";
 import { eventTypeLabels, severityLabels, severityTextColors } from "~/lib/labels";
@@ -6,9 +8,10 @@ import { tableCell, tableHeaderCell } from "~/lib/tableClasses";
 type EventsTableProps = {
   events: IEvent[];
   highlights?: Record<number, string>;
+  showIncident?: boolean;
 };
 
-export function EventsTable({ events, highlights = {} }: EventsTableProps) {
+export function EventsTable({ events, highlights = {}, showIncident = false }: EventsTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[720px] border-collapse text-[13px]">
@@ -19,6 +22,7 @@ export function EventsTable({ events, highlights = {} }: EventsTableProps) {
             <th className={tableHeaderCell}>Source</th>
             <th className={tableHeaderCell}>Event</th>
             <th className={tableHeaderCell}>Severity</th>
+            {showIncident && <th className={tableHeaderCell}>Incident</th>}
           </tr>
         </thead>
         <tbody>
@@ -40,6 +44,21 @@ export function EventsTable({ events, highlights = {} }: EventsTableProps) {
               <td className={`${tableCell} font-semibold whitespace-nowrap ${severityTextColors[event.severity]}`}>
                 {severityLabels[event.severity]}
               </td>
+              {showIncident && (
+                <td className={`${tableCell} whitespace-nowrap`}>
+                  {event.incidentId ? (
+                    <Link
+                      to={`/incidents/${event.incidentId}`}
+                      className="inline-flex items-center gap-1 text-petrol hover:underline"
+                    >
+                      <IconExternalLink size={14} />
+                      Open incident
+                    </Link>
+                  ) : (
+                    <span className="text-text-3">Not linked</span>
+                  )}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

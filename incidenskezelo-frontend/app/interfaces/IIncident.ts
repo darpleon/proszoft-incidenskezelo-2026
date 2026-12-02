@@ -18,6 +18,11 @@ export interface ICreateIncidentRequest {
   eventIds: number[];
 }
 
+export interface IAffectedService {
+  code: string;
+  name: string;
+}
+
 export interface IIncident {
   id: string;
   title: string;
@@ -30,4 +35,5 @@ export interface IIncident {
   updatedAtUtc: string;
   closedAtUtc: string | null;
   revisions: IIncidentRevisions;
+  affectedServices: IAffectedService[];
 }

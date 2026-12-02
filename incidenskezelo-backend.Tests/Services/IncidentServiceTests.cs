@@ -324,6 +324,65 @@ public class IncidentServiceTests
 
 
     [TestMethod]
+    public async Task GetByIdAsync_EventsFromSeveralServices_ReturnsEachServiceOnceInLinkOrder()
+    {
+        var portalEvent = AddEvent(serviceId: 4);
+        var databaseEvent = AddEvent(serviceId: 1);
+        var secondPortalEvent = AddEvent(serviceId: 4);
+        var created = await CreateIncidentAsync(
+            "Shared database failure",
+            eventIds: [portalEvent.EventId, databaseEvent.EventId, secondPortalEvent.EventId]);
+
+        var incident = await _incidentService.GetByIdAsync(created.Id, CancellationToken.None);
+
+        CollectionAssert.AreEqual(
+            new[] { "web-portal", "postgres-main" },
+            incident!.AffectedServices.Select(service => service.Code).ToArray());
+        Assert.AreEqual("Web portal", incident.AffectedServices[0].Name);
+    }
+
+
+    [TestMethod]
+    public async Task GetByIdAsync_NoLinkedEvents_ReturnsNoAffectedServices()
+    {
+        var created = await CreateIncidentAsync("No events");
+
+        var incident = await _incidentService.GetByIdAsync(created.Id, CancellationToken.None);
+
+        Assert.IsEmpty(incident!.AffectedServices);
+    }
+
+
+    [TestMethod]
+    public async Task CreateAsync_WithEvents_ReturnsAffectedServices()
+    {
+        var databaseEvent = AddEvent(serviceId: 1);
+
+        var incident = await CreateIncidentAsync("Database issue", eventIds: [databaseEvent.EventId]);
+
+        Assert.AreEqual("postgres-main", incident.AffectedServices.Single().Code);
+    }
+
+
+    [TestMethod]
+    public async Task UpdateTitleAsync_LinkedEvents_ResponseKeepsAffectedServices()
+    {
+        var databaseEvent = AddEvent(serviceId: 1);
+        var created = await CreateIncidentAsync("Database issue", eventIds: [databaseEvent.EventId]);
+        _dbContext.ChangeTracker.Clear();
+
+        var updated = await _incidentService.UpdateTitleAsync(
+            created.Id,
+            "Database connection lost",
+            created.Revisions.Title,
+            _operator.UserId,
+            CancellationToken.None);
+
+        Assert.AreEqual("postgres-main", updated!.AffectedServices.Single().Code);
+    }
+
+
+    [TestMethod]
     public async Task GetAllAsync_AssigneeFilter_ReturnsOnlyThatUser()
     {
         var other = AddUser("Tóth Bence", UserRole.Operator);

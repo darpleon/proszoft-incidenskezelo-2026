@@ -40,7 +40,6 @@ function withDefaults(analysis: IAiAnalysis): IAiAnalysis {
 function missingParts(analysis: IAiAnalysis) {
   return [
     analysis.summary.trim() === "" && "summary",
-    analysis.probableCauses.length === 0 && "likely causes",
     analysis.suggestedActions.length === 0 && "next steps",
   ].filter((part) => part !== false);
 }

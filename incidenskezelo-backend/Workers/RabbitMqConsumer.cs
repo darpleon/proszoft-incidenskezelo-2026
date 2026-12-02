@@ -14,6 +14,7 @@ public sealed class RabbitMqConsumer : BackgroundService
 
     private readonly RabbitMqOptions _options;
     private readonly EventIngestService _ingestService;
+    private readonly BrokerConnectionState _connectionState;
     private readonly ILogger<RabbitMqConsumer> _logger;
 
     private CancellationTokenSource? _stopping;
@@ -21,10 +22,12 @@ public sealed class RabbitMqConsumer : BackgroundService
     public RabbitMqConsumer(
         IOptions<RabbitMqOptions> options,
         EventIngestService ingestService,
+        BrokerConnectionState connectionState,
         ILogger<RabbitMqConsumer> logger)
     {
         _options = options.Value;
         _ingestService = ingestService;
+        _connectionState = connectionState;
         _logger = logger;
     }
 
@@ -91,7 +94,15 @@ public sealed class RabbitMqConsumer : BackgroundService
             _options.QueueName,
             _options.HostName);
 
-        await Task.Delay(Timeout.Infinite, stoppingToken);
+        _connectionState.Set(connection);
+        try
+        {
+            await Task.Delay(Timeout.Infinite, stoppingToken);
+        }
+        finally
+        {
+            _connectionState.Set(null);
+        }
     }
 
     private async Task DeclareTopologyAsync(IChannel channel, CancellationToken cancellationToken)

@@ -76,7 +76,7 @@ export default function Events({ loaderData }: Route.ComponentProps) {
         {loadError && <EmptyState>The events could not be loaded.</EmptyState>}
         {!loadError && events.length === 0 && <EmptyState>No events received yet.</EmptyState>}
         {events.length > 0 && visibleEvents.length === 0 && <EmptyState>No events match the search.</EmptyState>}
-        {visibleEvents.length > 0 && <EventsTable events={visibleEvents} />}
+        {visibleEvents.length > 0 && <EventsTable events={visibleEvents} showIncident />}
       </div>
     </div>
   );

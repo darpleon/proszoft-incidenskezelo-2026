@@ -4,9 +4,36 @@ A projekt célja egy többfelhasználós incidenskezelő rendszer megtervezése 
 
 ---
 
-## Build via docker compose
+## Requirements
 
-> `.env` must contain `MSSQL_SA_PASSWORD` and `JWT_KEY`
+- Docker with Docker Compose
+- .NET 10 SDK, only for running the tests or the services outside Docker
+- On Apple Silicon the SQL Server image runs under amd64 emulation, so the first start is slower
+
+## Configuration
+
+Copy `.env.example` to `.env` in the repository root and fill it in:
+
+| Variable | Used for | Notes |
+|----------|----------|-------|
+| `MSSQL_SA_PASSWORD` | database | SQL Server password rules: at least 8 characters with upper case, lower case, a digit and a symbol |
+| `JWT_KEY` | login | at least 32 characters, the backend does not start with a shorter key |
+| `RABBITMQ_PASSWORD` | event queue | any value, used by RabbitMQ, the backend and the simulation |
+| `GEMINI_API_KEY` | AI analysis with Gemini | optional |
+| `LOCALAI_URL`, `LOCALAI_API_KEY` | AI analysis with Qwen3 | optional, an Ollama compatible server (`/api/chat`) that serves `qwen3:8b` |
+
+Without the AI settings the rest of the system works; the AI analysis tab then says the model is not available.
+
+## Running the tests
+
+No database or Docker is needed:
+
+```
+dotnet test incidenskezelo-backend/incidenskezelo-backend.slnx
+dotnet test szimulacio/backend/backend.slnx
+```
+
+## Build via docker compose
 
 ### Development version
 ```
@@ -21,6 +48,14 @@ Ports exposed:
 - Backend API: http://localhost:5041
 - Simulation: http://localhost:5161
 - MSSQL: localhost,1433
+
+#### First login
+Open the frontend. On an empty database it opens the setup page; the account created there is the first admin.
+Other users sign up on the register page and stay `Pending` until an admin gives them the `Operator` or `Admin` role on the Users page.
+
+#### AI analysis
+On an incident's AI analysis tab pick `Qwen3` (default) or `Gemini`; the browser remembers the choice.
+The model names are set in `incidenskezelo-backend/appsettings.json` (`LocalAI:Model`, `Gemini:Model`).
 
 #### Live builds
 Runs the backend and simulation from your working tree with `dotnet watch`; source changes rebuild automatically.

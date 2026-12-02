@@ -62,6 +62,7 @@ services:
       - Gemini__ApiKey=${GEMINI_API_KEY}
       - LocalAI__ApiKey=${LOCALAI_API_KEY}
       - LocalAI__BaseUrl=${LOCALAI_URL}
+      - Simulator__BaseUrl=http://simulation:8080
     depends_on:
       db:
         condition: service_healthy

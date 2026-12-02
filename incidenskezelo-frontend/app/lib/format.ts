@@ -21,6 +21,20 @@ export function formatTime(utc: string): string {
   return timeFormat.format(new Date(utc));
 }
 
+const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  timeZone: "Europe/Budapest",
+});
+
+export function formatDateTime(utc: string): string {
+  return dateTimeFormat.format(new Date(utc));
+}
+
 const dayKeyFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Budapest" });
 
 const dayFormat = new Intl.DateTimeFormat("en-GB", {

@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { DetailMenuItem } from "./DetailMenu";
 import { FilterMenu } from "./FilterMenu";
-import { IncidentStatusRing, PriorityRing } from "./StatusRing";
+import { PriorityIcon } from "./PriorityIcon";
+import { IncidentStatusRing } from "./StatusRing";
 import useAuth from "~/hooks/useAuth";
 import type { IncidentPriority, IncidentStatus } from "~/interfaces/IIncident";
 import type { CreatedRange, IIncidentFilter } from "~/interfaces/IIncidentFilter";
@@ -127,7 +128,7 @@ export function IncidentFilterBar({ filter, count, services, users }: IncidentFi
           <DetailMenuItem
             key={priority}
             selected={filter.priority.includes(priority)}
-            leftSection={<PriorityRing priority={priority} />}
+            leftSection={<PriorityIcon priority={priority} />}
             onClick={() => update({ priority: toggle(filter.priority, priority) })}
           >
             {priorityLabels[priority]}

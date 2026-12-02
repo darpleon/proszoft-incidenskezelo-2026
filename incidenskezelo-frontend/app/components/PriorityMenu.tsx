@@ -1,5 +1,5 @@
 import { DetailMenu, DetailMenuItem, type DetailMenuVariant } from "./DetailMenu";
-import { PriorityRing } from "./StatusRing";
+import { PriorityIcon } from "./PriorityIcon";
 import type { IncidentPriority } from "~/interfaces/IIncident";
 import { priorityLabels, priorityTextColors } from "~/lib/labels";
 
@@ -18,7 +18,7 @@ export function PriorityMenu({ priority, onChange, variant }: PriorityMenuProps)
       variant={variant}
       trigger={
         <span className={`flex items-center gap-[7px] ${priorityTextColors[priority]}`}>
-          <PriorityRing priority={priority} />
+          <PriorityIcon priority={priority} />
           {priorityLabels[priority]}
         </span>
       }
@@ -27,7 +27,7 @@ export function PriorityMenu({ priority, onChange, variant }: PriorityMenuProps)
         <DetailMenuItem
           key={option}
           selected={option === priority}
-          leftSection={<PriorityRing priority={option} />}
+          leftSection={<PriorityIcon priority={option} />}
           onClick={() => onChange(option)}
         >
           {priorityLabels[option]}

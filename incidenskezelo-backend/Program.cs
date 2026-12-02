@@ -94,10 +94,7 @@ builder.Services.AddAuthentication().AddJwtBearer(options =>
     };
 });
 
-builder.Services.AddAuthorizationBuilder()
-    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
-    .AddPolicy(AuthPolicies.CanHandleIncidents, policy => policy.RequireRole(nameof(UserRole.Operator), nameof(UserRole.Admin)))
-    .AddPolicy(AuthPolicies.AdminOnly, policy => policy.RequireRole(nameof(UserRole.Admin)));
+builder.Services.AddAuthorizationBuilder().AddAppPolicies();
 
 var app = builder.Build();
 

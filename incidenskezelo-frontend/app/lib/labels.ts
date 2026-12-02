@@ -28,13 +28,6 @@ export const priorityLabels: Record<IncidentPriority, string> = {
   Critical: "Critical",
 };
 
-export const priorityColors: Record<IncidentPriority, string> = {
-  Low: "bg-low",
-  Medium: "bg-med",
-  High: "bg-high",
-  Critical: "bg-crit",
-};
-
 export const statusTextColors: Record<IncidentStatus, string> = {
   Open: "text-text-3",
   Investigating: "text-high",

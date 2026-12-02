@@ -1,5 +1,5 @@
-import type { IncidentPriority, IncidentStatus } from "~/interfaces/IIncident";
-import { priorityTextColors, statusTextColors } from "~/lib/labels";
+import type { IncidentStatus } from "~/interfaces/IIncident";
+import { statusTextColors } from "~/lib/labels";
 
 type StatusRingProps = {
   colorClass: string;
@@ -16,8 +16,4 @@ export function StatusRing({ colorClass, filled = true }: StatusRingProps) {
 
 export function IncidentStatusRing({ status }: { status: IncidentStatus }) {
   return <StatusRing colorClass={statusTextColors[status]} filled={status !== "Open"} />;
-}
-
-export function PriorityRing({ priority }: { priority: IncidentPriority }) {
-  return <StatusRing colorClass={priorityTextColors[priority]} />;
 }

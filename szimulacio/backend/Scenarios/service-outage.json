@@ -1,6 +1,7 @@
 {
   "id": "service-outage",
-  "name": "Web Portal Outage (22.1)",
+  "name": "Service outage (22.1)",
+  "description": "web-portal first reports slow responses and a growing error rate, then becomes unavailable and stays down.",
   "steps": [
     {
       "delaySeconds": 0,
@@ -33,6 +34,17 @@
       "summary": "The web application is unavailable",
       "payload": {
         "consecutiveFailedChecks": 3
+      }
+    },
+    {
+      "delaySeconds": 15,
+      "correlationKey": "service-outage-web-portal",
+      "serviceCode": "web-portal",
+      "eventType": "ServiceDown",
+      "severity": "Critical",
+      "summary": "The web application is still unavailable",
+      "payload": {
+        "consecutiveFailedChecks": 6
       }
     }
   ]

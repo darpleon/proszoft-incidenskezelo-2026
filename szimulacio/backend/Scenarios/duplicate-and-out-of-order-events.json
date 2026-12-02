@@ -1,0 +1,57 @@
+{
+  "id": "duplicate-and-out-of-order-events",
+  "name": "Duplicate, late and out-of-order events (22.6)",
+  "description": "Spec 25 and 42.1: the same event arrives twice, the recovery arrives before an earlier error, and an event from five minutes before the outage arrives last.",
+  "steps": [
+    {
+      "delaySeconds": 0,
+      "occurredAtOffsetSeconds": -120,
+      "correlationKey": "web-portal-outage",
+      "serviceCode": "web-portal",
+      "eventType": "ServiceDown",
+      "severity": "Critical",
+      "summary": "Web portal is not responding",
+      "payload": {
+        "failedHealthChecks": 3
+      }
+    },
+    {
+      "delaySeconds": 3,
+      "repeatOfStep": 0
+    },
+    {
+      "delaySeconds": 5,
+      "occurredAtOffsetSeconds": -30,
+      "correlationKey": "web-portal-outage",
+      "serviceCode": "web-portal",
+      "eventType": "ServiceRecovered",
+      "severity": "Info",
+      "summary": "Web portal is responding again",
+      "payload": null
+    },
+    {
+      "delaySeconds": 5,
+      "occurredAtOffsetSeconds": -60,
+      "correlationKey": "web-portal-outage",
+      "serviceCode": "web-portal",
+      "eventType": "HighErrorRate",
+      "severity": "Error",
+      "summary": "Web portal error rate was high before the recovery",
+      "payload": {
+        "errorRatePercent": 25
+      }
+    },
+    {
+      "delaySeconds": 5,
+      "occurredAtOffsetSeconds": -420,
+      "correlationKey": "web-portal-outage",
+      "serviceCode": "web-portal",
+      "eventType": "HighLatency",
+      "severity": "Warning",
+      "summary": "Web portal was slow before the outage (late delivery)",
+      "payload": {
+        "p95Ms": 1500
+      }
+    }
+  ]
+}

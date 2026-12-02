@@ -1,27 +1,63 @@
 {
   "id": "event-processing-error",
-  "name": "Event Processing Errors 22.5",
+  "name": "Event processing errors (22.5)",
+  "description": "Spec 27: one valid event, then events the backend cannot process (unknown service, unknown type, unknown severity, missing time, broken JSON). None of them may be lost silently.",
   "steps": [
     {
       "delaySeconds": 0,
-      "correlationKey": "event-processing-error-unknown-service",
-      "serviceCode": "phantom-sv",
+      "correlationKey": "processing-errors",
+      "serviceCode": "orders-api",
       "eventType": "HighLatency",
       "severity": "Warning",
-      "summary": "Validation test: unknown service code",
+      "summary": "Valid event before the broken ones",
+      "payload": {
+        "p95Ms": 700
+      }
+    },
+    {
+      "delaySeconds": 3,
+      "correlationKey": "processing-errors",
+      "serviceCode": "unknown-svc",
+      "eventType": "HighLatency",
+      "severity": "Warning",
+      "summary": "Event from a service that is not registered",
       "payload": null
     },
     {
-      "delaySeconds": 5,
-      "rawJson": "{\"serviceCode\":\"orders-api\",\"eventType\":\"UnknownEvent\",\"severity\":\"Warning\",\"occurredAtUtc\":\"2026-11-30T12:00:00Z\",\"summary\":\"Validation test: unknown event type\",\"payload\":null,\"correlationKey\":\"event-processing-error-unknown-type\"}"
+      "delaySeconds": 3,
+      "rawBody": {
+        "serviceCode": "orders-api",
+        "eventType": "DiskFull",
+        "severity": "Warning",
+        "occurredAtUtc": "2026-11-01T12:00:00Z",
+        "summary": "Event with an unknown event type",
+        "correlationKey": "processing-errors"
+      }
     },
     {
-      "delaySeconds": 5,
-      "rawJson": "{\"serviceCode\":\"orders-api\",\"eventType\":\"HighLatency\",\"severity\":\"Emergency\",\"occurredAtUtc\":\"2026-11-30T12:00:05Z\",\"summary\":\"Validation test: unknown severity\",\"payload\":null,\"correlationKey\":\"event-processing-error-unknown-severity\"}"
+      "delaySeconds": 3,
+      "rawBody": {
+        "serviceCode": "orders-api",
+        "eventType": "HighLatency",
+        "severity": "Urgent",
+        "occurredAtUtc": "2026-11-01T12:00:00Z",
+        "summary": "Event with an unknown severity",
+        "correlationKey": "processing-errors"
+      }
     },
     {
-      "delaySeconds": 5,
-      "rawJson": "{\"serviceCode\":\"orders-api\",\"eventType\":\"HighLatency\","
+      "delaySeconds": 3,
+      "rawBody": {
+        "serviceCode": "orders-api",
+        "eventType": "HighLatency",
+        "severity": "Warning",
+        "summary": "Event without occurredAtUtc",
+        "correlationKey": "processing-errors"
+      }
+    },
+    {
+      "delaySeconds": 3,
+      "rawBody": "{\"serviceCode\": \"orders-api\", \"eventType\": "
     }
   ]
 }

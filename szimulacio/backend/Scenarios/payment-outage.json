@@ -1,6 +1,7 @@
 {
   "id": "payment-outage",
-  "name": "Fizetési szolgáltatás leállása",
+  "name": "Payment service outage",
+  "description": "payment-gw slows down, goes down, then recovers.",
   "steps": [
     {
       "delaySeconds": 0,
@@ -8,7 +9,7 @@
       "serviceCode": "payment-gw",
       "eventType": "HighLatency",
       "severity": "Error",
-      "summary": "Lassul a fizetési szolgáltatás",
+      "summary": "The payment service is slowing down",
       "payload": {
         "p95Ms": 1800
       }
@@ -19,7 +20,7 @@
       "serviceCode": "payment-gw",
       "eventType": "ServiceDown",
       "severity": "Critical",
-      "summary": "A fizetési szolgáltatás leállt",
+      "summary": "The payment service is down",
       "payload": null
     },
     {
@@ -28,7 +29,7 @@
       "serviceCode": "payment-gw",
       "eventType": "ServiceRecovered",
       "severity": "Info",
-      "summary": "A fizetési szolgáltatás helyreállt",
+      "summary": "The payment service has recovered",
       "payload": null
     }
   ]

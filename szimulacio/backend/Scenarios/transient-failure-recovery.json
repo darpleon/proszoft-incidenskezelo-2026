@@ -1,41 +1,40 @@
 {
   "id": "transient-failure-recovery",
-  "name": "Transient Failure and Recovery (22.4)",
+  "name": "Transient failure and recovery (22.4)",
+  "description": "payment-gw has a short problem that goes away on its own.",
   "steps": [
     {
       "delaySeconds": 0,
-      "correlationKey": "transient-failure-recovery",
+      "correlationKey": "payment-gw-transient",
       "serviceCode": "payment-gw",
-      "eventType": "CapacityIssue",
-      "severity": "Error",
-      "summary": "The external service is reporting a performance issue",
+      "eventType": "HighLatency",
+      "severity": "Warning",
+      "summary": "Payment gateway responds slowly",
       "payload": {
-        "utilizationPercent": 92,
-        "responseTimeMs": 1152,
-        "baselineMaxMs": 150
+        "p95Ms": 900
       }
     },
     {
       "delaySeconds": 5,
-      "correlationKey": "transient-failure-recovery",
-      "serviceCode": "batch-worker",
-      "eventType": "JobFailed",
+      "correlationKey": "payment-gw-transient",
+      "serviceCode": "payment-gw",
+      "eventType": "HighErrorRate",
       "severity": "Error",
-      "summary": "A background job depending on the external service has failed",
+      "summary": "Payment gateway rejects some requests",
       "payload": {
-        "failedJobs": 2,
-        "dependency": "external-service"
+        "errorRatePercent": 12
       }
     },
     {
-      "delaySeconds": 10,
-      "correlationKey": "transient-failure-recovery",
+      "delaySeconds": 15,
+      "correlationKey": "payment-gw-transient",
       "serviceCode": "payment-gw",
       "eventType": "ServiceRecovered",
       "severity": "Info",
-      "summary": "The external service has recovered automatically",
+      "summary": "Payment gateway is working normally again",
       "payload": {
-        "responseTimeMs": 32
+        "p95Ms": 180,
+        "errorRatePercent": 0
       }
     }
   ]

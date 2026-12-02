@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Collections.Concurrent;
+using System.Text;
 using System.Text.Json;
 
 namespace szimulacio.Tests.Services;
@@ -152,35 +153,63 @@ public class ScenarioRunnerTests
             $"Az esemény időpontja ({occurredAtUtc:O}) nem esik a teszt futása alatti időintervallumba.");
     }
 
-    // A teszt ellenőrzi, hogy a -20 másodperces időeltolás
-    // húsz másodperccel korábbi UTC-időt eredményez.
     [TestMethod]
-    public async Task TryStart_NegativeOccurredAtOffset_AppliesOffsetToCurrentUtcTime()
+    public async Task TryStart_StepsWithOffset_UseScenarioStartPlusOffset()
     {
         var publisher = new RecordingEventPublisher();
         var runner = CreateRunner(publisher);
-        var scenario = CreateScenario(new ScenarioStep
-        {
-            DelaySeconds = 0,
-            OccurredAtOffsetSeconds = -20,
-            ServiceCode = "payment-gw",
-            EventType = EventType.HighLatency,
-            Severity = Severity.Warning
-        });
+        var scenario = CreateScenario(
+            CreateOffsetStep(60),
+            CreateOffsetStep(-300));
 
         var beforeStart = DateTime.UtcNow;
 
         Assert.IsTrue(runner.TryStart(scenario));
 
-        var publishedEvent = await publisher.WaitForEventCountAsync(1);
+        var publishedEvents = await publisher.WaitForEventCountAsync(2);
         var afterPublish = DateTime.UtcNow;
-        var occurredAtUtc = publishedEvent[0].OccurredAtUtc;
+        var first = publishedEvents[0].OccurredAtUtc;
+        var second = publishedEvents[1].OccurredAtUtc;
 
-        Assert.AreEqual(DateTimeKind.Utc, occurredAtUtc.Kind);
-        Assert.IsTrue(
-            occurredAtUtc >= beforeStart.AddSeconds(-20) &&
-            occurredAtUtc <= afterPublish.AddSeconds(-20),
-            $"Az esemény időpontja ({occurredAtUtc:O}) nem felel meg a -20 másodperces eltolásnak.");
+        Assert.AreEqual(TimeSpan.FromSeconds(360), first - second);
+        Assert.IsTrue(first >= beforeStart.AddSeconds(60));
+        Assert.IsTrue(first <= afterPublish.AddSeconds(60));
+    }
+
+    [TestMethod]
+    public async Task TryStart_RepeatOfStep_PublishesSameEventAgain()
+    {
+        var publisher = new RecordingEventPublisher();
+        var runner = CreateRunner(publisher);
+        var scenario = CreateScenario(
+            CreateOffsetStep(0),
+            CreateOffsetStep(-60),
+            new ScenarioStep { RepeatOfStep = 0 });
+
+        Assert.IsTrue(runner.TryStart(scenario));
+
+        var publishedEvents = await publisher.WaitForEventCountAsync(3);
+
+        Assert.AreSame(publishedEvents[0], publishedEvents[2]);
+        Assert.AreNotSame(publishedEvents[1], publishedEvents[2]);
+    }
+
+    [TestMethod]
+    public async Task TryStart_RawBodySteps_PublishBodiesUnchanged()
+    {
+        var publisher = new RecordingEventPublisher();
+        var runner = CreateRunner(publisher);
+        var scenario = CreateScenario(
+            new ScenarioStep { RawBody = JsonDocument.Parse("""{"eventType":"DiskFull"}""").RootElement },
+            new ScenarioStep { RawBody = JsonDocument.Parse("\"{ broken\"").RootElement });
+
+        Assert.IsTrue(runner.TryStart(scenario));
+
+        var rawBodies = await publisher.WaitForRawBodyCountAsync(2);
+
+        Assert.AreEqual("""{"eventType":"DiskFull"}""", rawBodies[0]);
+        Assert.AreEqual("{ broken", rawBodies[1]);
+        Assert.IsEmpty(publisher.Events);
     }
 
     // A teszt ellenőrzi, hogy több forgatókönyv-lépés eseményei
@@ -336,6 +365,19 @@ public class ScenarioRunnerTests
         };
     }
 
+    private static ScenarioStep CreateOffsetStep(int offsetSeconds)
+    {
+        return new ScenarioStep
+        {
+            DelaySeconds = 0,
+            OccurredAtOffsetSeconds = offsetSeconds,
+            ServiceCode = "web-portal",
+            EventType = EventType.ServiceDown,
+            Severity = Severity.Critical,
+            CorrelationKey = "test-correlation"
+        };
+    }
+
     private static async Task<bool> TryStartWhenAvailableAsync(
         ScenarioRunner runner,
         Scenario scenario)
@@ -359,6 +401,7 @@ public class ScenarioRunnerTests
     private sealed class RecordingEventPublisher : IEventPublisher
     {
         private readonly ConcurrentQueue<SimulationEvent> _events = new();
+        private readonly ConcurrentQueue<string> _rawBodies = new();
         private readonly SemaphoreSlim _eventPublished = new(0);
         private readonly Func<int, EventPublishResult> _resultFactory;
 
@@ -368,6 +411,9 @@ public class ScenarioRunnerTests
             _resultFactory = resultFactory ??
                 (_ => new EventPublishResult(EventPublishStatus.Published));
         }
+
+        public IReadOnlyList<SimulationEvent> Events => _events.ToArray();
+
         public Task<EventPublishResult> PublishAsync(
             SimulationEvent simulatedEvent,
             CancellationToken cancellationToken)
@@ -389,6 +435,29 @@ public class ScenarioRunnerTests
             }
 
             return _events.ToArray();
+        }
+
+        public Task<EventPublishResult> PublishRawAsync(
+            byte[] body,
+            CancellationToken cancellationToken)
+        {
+            _rawBodies.Enqueue(Encoding.UTF8.GetString(body));
+            _eventPublished.Release();
+
+            return Task.FromResult(new EventPublishResult(EventPublishStatus.Published));
+        }
+
+        public async Task<IReadOnlyList<string>> WaitForRawBodyCountAsync(
+            int expectedCount)
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+
+            while (_rawBodies.Count < expectedCount)
+            {
+                await _eventPublished.WaitAsync(timeout.Token);
+            }
+
+            return _rawBodies.ToArray();
         }
     }
 
@@ -424,7 +493,15 @@ public class ScenarioRunnerTests
                 await _callMade.WaitAsync(timeout.Token);
             }
         }
+
+        public Task<EventPublishResult> PublishRawAsync(
+            byte[] body,
+            CancellationToken cancellationToken)
+        {
+            return Task.FromResult(new EventPublishResult(EventPublishStatus.Published));
+        }
     }
+
     private sealed class BlockingEventPublisher : IEventPublisher
     {
         private readonly TaskCompletionSource<SimulationEvent> _publishedEvent =
@@ -449,6 +526,13 @@ public class ScenarioRunnerTests
             await _release.Task.WaitAsync(cancellationToken);
 
             return new EventPublishResult(EventPublishStatus.Published);
+        }
+
+        public Task<EventPublishResult> PublishRawAsync(
+            byte[] body,
+            CancellationToken cancellationToken)
+        {
+            return Task.FromResult(new EventPublishResult(EventPublishStatus.Published));
         }
     }
 
@@ -512,6 +596,13 @@ public class ScenarioRunnerTests
 
             public Task<EventPublishResult> PublishAsync(
                 SimulationEvent simulatedEvent,
+                CancellationToken cancellationToken)
+            {
+                return Task.FromResult(_result);
+            }
+
+            public Task<EventPublishResult> PublishRawAsync(
+                byte[] body,
                 CancellationToken cancellationToken)
             {
                 return Task.FromResult(_result);

@@ -3,7 +3,6 @@ using backend.Contracts;
 using backend.Models;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
-using System.Text;
 using System.Text.Json;
 
 namespace backend.Services;
@@ -33,21 +32,10 @@ public sealed class EventPublisher : IEventPublisher
         var request = CreateEventRequest.FromSimulationEvent(simulatedEvent);
         var body = JsonSerializer.SerializeToUtf8Bytes(request, JsonOptions);
 
-        return await PublishBodyAsync(body, cancellationToken);
+        return await PublishRawAsync(body, cancellationToken);
     }
 
-    public Task<EventPublishResult> PublishRawAsync(
-        string rawJson,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(rawJson);
-
-        var body = Encoding.UTF8.GetBytes(rawJson);
-
-        return PublishBodyAsync(body, cancellationToken);
-    }
-
-    private async Task<EventPublishResult> PublishBodyAsync(
+    public async Task<EventPublishResult> PublishRawAsync(
         byte[] body,
         CancellationToken cancellationToken)
     {
@@ -84,6 +72,7 @@ public sealed class EventPublisher : IEventPublisher
                 exception.Message);
         }
     }
+
     private async Task<IChannel> GetChannelAsync(CancellationToken cancellationToken)
     {
         await _lock.WaitAsync(cancellationToken);

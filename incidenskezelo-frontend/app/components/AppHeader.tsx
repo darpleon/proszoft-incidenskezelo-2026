@@ -1,7 +1,7 @@
 import { Button, Group, Text } from "@mantine/core";
 import { NavLink, useNavigate } from "react-router";
 import { AppLogo } from "./AppLogo";
-import { BackendStatus } from "./BackendStatus";
+import { SystemStatus } from "./SystemStatus";
 import useAuth from "~/hooks/useAuth";
 import { getInitials } from "~/lib/initials";
 
@@ -48,7 +48,7 @@ export function AppHeader() {
 
       <Group gap="md" ml="auto" wrap="nowrap">
         <div className="max-[1080px]:hidden">
-          <BackendStatus />
+          <SystemStatus />
         </div>
         <div className="h-6 w-px bg-nav-line max-[680px]:hidden" />
         <Group gap={9} wrap="nowrap">

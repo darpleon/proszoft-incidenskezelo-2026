@@ -46,6 +46,7 @@ builder.Services.Configure<incidenskezelo_backend.Configuration.RabbitMqOptions>
 builder.Services.Configure<incidenskezelo_backend.Configuration.EventIngestOptions>(
     builder.Configuration.GetSection("EventIngest"));
 builder.Services.AddSingleton<EventIngestService>();
+builder.Services.AddSingleton<BrokerConnectionState>();
 builder.Services.AddHostedService<incidenskezelo_backend.Workers.RabbitMqConsumer>();
 
 builder.Services.Configure<LocalAiOptions>(
@@ -53,6 +54,10 @@ builder.Services.Configure<LocalAiOptions>(
 
 builder.Services.AddHttpClient<GeminiService>();
 builder.Services.AddHttpClient<LocalAiService>();
+
+builder.Services.Configure<SimulatorOptions>(
+    builder.Configuration.GetSection("Simulator"));
+builder.Services.AddHttpClient<HealthService>(client => client.Timeout = TimeSpan.FromSeconds(2));
 
 builder.Services.AddScoped<AiServiceResolver>();
 builder.Services.AddScoped<IIncidentAnalysisService, IncidentAnalysisService>();

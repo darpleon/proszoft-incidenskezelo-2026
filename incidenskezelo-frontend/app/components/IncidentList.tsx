@@ -16,8 +16,8 @@ export function IncidentList({ incidents, loadError, filtered }: IncidentListPro
   const isCreating = useMatch("/incidents/new") !== null;
 
   return (
-    <section className="flex w-[312px] shrink-0 flex-col border-r border-list-line bg-list-bg max-[1280px]:w-[272px] max-[920px]:max-h-[42vh] max-[920px]:w-full max-[920px]:border-r-0 max-[920px]:border-b">
-      <div className="flex items-center justify-between gap-3 border-b border-list-line px-4 pt-[13px] pb-[11px]">
+    <section className="flex w-[312px] shrink-0 flex-col border-r border-line bg-panel max-[1280px]:w-[272px] max-[920px]:max-h-[42vh] max-[920px]:w-full max-[920px]:border-r-0 max-[920px]:border-b">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 pt-[13px] pb-[11px]">
         <Title order={2} className="text-sm font-semibold tracking-tight">
           Incidents
         </Title>
@@ -29,13 +29,13 @@ export function IncidentList({ incidents, loadError, filtered }: IncidentListPro
           color="#0f717d"
           aria-label="New incident"
           leftSection={<IconPlus size={14} />}
-          className={isCreating ? "ring-2 ring-petrol-bg ring-offset-2 ring-offset-list-bg" : undefined}
+          className={isCreating ? "ring-2 ring-petrol-bg ring-offset-2 ring-offset-panel" : undefined}
         >
           New
         </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pt-1 pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {incidents.map((incident) => (
           <IncidentListItem key={incident.id} incident={incident} />
         ))}

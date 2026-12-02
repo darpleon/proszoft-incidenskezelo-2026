@@ -14,8 +14,8 @@ export function IncidentListItem({ incident }: IncidentListItemProps) {
     <NavLink
       to={{ pathname: `/incidents/${incident.id}`, search }}
       className={({ isActive }) =>
-        `group relative block py-2.5 pr-4 pl-[13px] transition-colors motion-reduce:transition-none ${
-          isActive ? "bg-panel" : "hover:bg-[#eff2f0]"
+        `group relative block border-b border-line py-2.5 pr-4 pl-[13px] transition-colors motion-reduce:transition-none ${
+          isActive ? "bg-petrol-bg" : "hover:bg-panel-2"
         }`
       }
     >

@@ -44,10 +44,43 @@ public class ScenarioCatalog
                     $"Scenario in {file} has no id.");
             }
 
+            ValidateSteps(scenario);
+
             if (!_scenarios.TryAdd(scenario.Id, scenario))
             {
                 throw new InvalidOperationException(
                     $"Duplicate scenario id: {scenario.Id}");
+            }
+        }
+    }
+
+    private static void ValidateSteps(Scenario scenario)
+    {
+        for (var index = 0; index < scenario.Steps.Count; index++)
+        {
+            var step = scenario.Steps[index];
+
+            if (step.RepeatOfStep is not { } repeatedIndex)
+            {
+                continue;
+            }
+
+            if (step.RawBody is not null)
+            {
+                throw new InvalidOperationException(
+                    $"Scenario {scenario.Id}, step {index}: rawBody and repeatOfStep cannot be used together.");
+            }
+
+            if (repeatedIndex < 0 || repeatedIndex >= index)
+            {
+                throw new InvalidOperationException(
+                    $"Scenario {scenario.Id}, step {index}: repeatOfStep must point to an earlier step.");
+            }
+
+            if (scenario.Steps[repeatedIndex].RawBody is not null)
+            {
+                throw new InvalidOperationException(
+                    $"Scenario {scenario.Id}, step {index}: repeatOfStep cannot point to a rawBody step.");
             }
         }
     }

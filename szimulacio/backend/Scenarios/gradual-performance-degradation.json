@@ -1,64 +1,73 @@
 {
   "id": "gradual-performance-degradation",
-  "name": "Gradual Performance Degradation (22.3)",
+  "name": "Gradual performance degradation (22.3)",
+  "description": "orders-api response time and error rate rise step by step until it reports a capacity issue.",
   "steps": [
     {
       "delaySeconds": 0,
-      "correlationKey": "gradual-performance-degradation",
+      "correlationKey": "orders-api-degradation",
       "serviceCode": "orders-api",
       "eventType": "HighLatency",
       "severity": "Warning",
-      "summary": "The response time has exceeded the normal range",
+      "summary": "Orders API response time is above normal",
       "payload": {
-        "responseTimeMs": 300,
-        "baselineMaxMs": 50
+        "p95Ms": 650
       }
     },
     {
       "delaySeconds": 15,
-      "correlationKey": "gradual-performance-degradation",
+      "correlationKey": "orders-api-degradation",
+      "serviceCode": "orders-api",
+      "eventType": "HighErrorRate",
+      "severity": "Warning",
+      "summary": "Orders API error rate is slightly above normal",
+      "payload": {
+        "errorRatePercent": 3
+      }
+    },
+    {
+      "delaySeconds": 15,
+      "correlationKey": "orders-api-degradation",
       "serviceCode": "orders-api",
       "eventType": "HighLatency",
       "severity": "Error",
-      "summary": "The response time has increased further",
+      "summary": "Orders API response time keeps growing",
       "payload": {
-        "responseTimeMs": 700,
-        "baselineMaxMs": 50
+        "p95Ms": 1200
       }
     },
     {
       "delaySeconds": 15,
-      "correlationKey": "gradual-performance-degradation",
-      "serviceCode": "orders-api",
-      "eventType": "HighLatency",
-      "severity": "Critical",
-      "summary": "The response time has exceeded two seconds",
-      "payload": {
-        "responseTimeMs": 2300,
-        "baselineMaxMs": 50
-      }
-    },
-    {
-      "delaySeconds": 2,
-      "correlationKey": "gradual-performance-degradation",
+      "correlationKey": "orders-api-degradation",
       "serviceCode": "orders-api",
       "eventType": "HighErrorRate",
       "severity": "Error",
-      "summary": "The error rate is increasing alongside the performance degradation",
+      "summary": "Orders API error rate keeps growing",
       "payload": {
-        "errorRatePercent": 18
+        "errorRatePercent": 9
+      }
+    },
+    {
+      "delaySeconds": 15,
+      "correlationKey": "orders-api-degradation",
+      "serviceCode": "orders-api",
+      "eventType": "HighLatency",
+      "severity": "Critical",
+      "summary": "Orders API response time is above two seconds",
+      "payload": {
+        "p95Ms": 2400
       }
     },
     {
       "delaySeconds": 10,
-      "correlationKey": "gradual-performance-degradation",
+      "correlationKey": "orders-api-degradation",
       "serviceCode": "orders-api",
       "eventType": "CapacityIssue",
       "severity": "Critical",
-      "summary": "The backend is reporting a capacity issue",
+      "summary": "Orders API is running out of capacity",
       "payload": {
-        "responseTimeMs": 2300,
-        "utilizationPercent": 96
+        "cpuPercent": 97,
+        "activeRequests": 850
       }
     }
   ]

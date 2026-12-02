@@ -73,3 +73,34 @@ Ports exposed:
 - Simulation: http://localhost:5161
 
 (backend and db are not exposed to the host in production)
+
+## Simulation scenarios
+
+Scenarios are JSON files in `szimulacio/backend/Scenarios`. They are loaded and checked when the simulator starts; only one scenario can run at a time.
+
+```
+# List scenarios
+curl http://localhost:5161/api/Simulator/scenarios
+
+# Start a scenario
+curl -X POST http://localhost:5161/api/Simulator/scenarios/service-outage/start
+```
+
+| Id | What it shows |
+|----|---------------|
+| `service-outage` | 22.1 web-portal reports errors, then goes down |
+| `shared-database-failure` | 22.2 postgres-main fails and every service using it reports errors |
+| `gradual-performance-degradation` | 22.3 orders-api response time and error rate rise step by step |
+| `transient-failure-recovery` | 22.4 payment-gw has a short problem and recovers |
+| `event-processing-error` | 22.5 one valid event, then broken events that end up on the Rejected page |
+| `duplicate-and-out-of-order-events` | 22.6 duplicate, late and out-of-order events |
+| `payment-outage` | payment-gw slows down, goes down, then recovers |
+
+A scenario has `id`, `name`, `description` and `steps`. The `description` is added to every event payload as `scenarioDescription` and shown in the description of the incident it creates.
+
+Step fields:
+- `delaySeconds`: wait before sending the step
+- `serviceCode`, `eventType`, `severity`, `summary`, `payload`, `correlationKey`: the event to send
+- `occurredAtOffsetSeconds`: event time relative to the scenario start (negative = in the past); without it the event time is the send time
+- `repeatOfStep`: send the event of an earlier step again (0-based index)
+- `rawBody`: send this body as it is, without checks; a JSON object for invalid events, a string for broken JSON

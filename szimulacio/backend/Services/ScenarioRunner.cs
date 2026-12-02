@@ -1,4 +1,7 @@
-﻿using backend.Models;
+﻿using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using backend.Models;
 
 namespace backend.Services;
 
@@ -35,73 +38,95 @@ public class ScenarioRunner
         return true;
     }
 
+    private static SimulationEvent CreateEvent(
+        Scenario scenario,
+        ScenarioStep step,
+        DateTime startedAtUtc)
+    {
+        return new SimulationEvent
+        {
+            CorrelationKey = step.CorrelationKey,
+            ServiceCode = step.ServiceCode,
+            EventType = step.EventType,
+            Severity = step.Severity,
+            OccurredAtUtc = GetOccurredAtUtc(step, startedAtUtc),
+            Summary = step.Summary,
+            Payload = AddScenarioDescription(step.Payload, scenario.Description)
+        };
+    }
+
+    private static object? AddScenarioDescription(object? payload, string description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return payload;
+        }
+
+        var payloadNode = payload is null
+            ? new JsonObject()
+            : JsonSerializer.SerializeToNode(payload);
+
+        if (payloadNode is not JsonObject payloadObject)
+        {
+            return payload;
+        }
+
+        payloadObject["scenarioDescription"] = description;
+
+        return payloadObject;
+    }
+
+    private static DateTime GetOccurredAtUtc(ScenarioStep step, DateTime startedAtUtc)
+    {
+        if (step.OccurredAtOffsetSeconds is { } offsetSeconds)
+        {
+            return startedAtUtc.AddSeconds(offsetSeconds);
+        }
+
+        return DateTime.UtcNow;
+    }
+
+    private static byte[] ToRawBytes(JsonElement rawBody)
+    {
+        var text = rawBody.ValueKind == JsonValueKind.String
+            ? rawBody.GetString() ?? string.Empty
+            : rawBody.GetRawText();
+
+        return Encoding.UTF8.GetBytes(text);
+    }
+
     private async Task RunAsync(Scenario scenario)
     {
         _logger.LogInformation(
             "Scenario {ScenarioId} started.",
             scenario.Id);
 
-        // Egy időalap az egész forgatókönyvhöz, nem külön-külön minden lépéshez.
-        var scenarioStartedAtUtc = DateTime.UtcNow;
-
-        // Ebben tároljuk az utoljára létrehozott eseményt újraküldéshez.
-        SimulationEvent? previousEvent = null;
-
         try
         {
-            foreach (var step in scenario.Steps)
+            var startedAtUtc = DateTime.UtcNow;
+            var sentEvents = new Dictionary<int, SimulationEvent>();
+
+            for (var index = 0; index < scenario.Steps.Count; index++)
             {
+                var step = scenario.Steps[index];
+
                 await Task.Delay(TimeSpan.FromSeconds(step.DelaySeconds));
 
                 EventPublishResult result;
 
-                if (step.RawJson is not null)
+                if (step.RawBody is { } rawBody)
                 {
-                    if (step.RepeatPreviousEvent)
-                    {
-                        throw new InvalidOperationException(
-                            $"Scenario '{scenario.Id}' cannot use RawJson and RepeatPreviousEvent in the same step.");
-                    }
-
-                    // Raw lépés után nincs SimulationEvent példány, amit az ismétlő lépés használhatna.
-                    previousEvent = null;
-
-                    _logger.LogInformation(
-                        "Raw JSON event from scenario {ScenarioId} is being published.",
-                        scenario.Id);
-
                     result = await _publisher.PublishRawAsync(
-                        step.RawJson,
+                        ToRawBytes(rawBody),
                         CancellationToken.None);
                 }
                 else
                 {
-                    SimulationEvent simulatedEvent;
+                    var simulatedEvent = step.RepeatOfStep is { } repeatedIndex
+                        ? sentEvents[repeatedIndex]
+                        : CreateEvent(scenario, step, startedAtUtc);
 
-                    if (step.RepeatPreviousEvent)
-                    {
-                        simulatedEvent = previousEvent
-                            ?? throw new InvalidOperationException(
-                                $"Scenario '{scenario.Id}' cannot repeat an event before one has been created.");
-                    }
-                    else
-                    {
-                        simulatedEvent = new SimulationEvent
-                        {
-                            CorrelationKey = step.CorrelationKey,
-                            ServiceCode = step.ServiceCode,
-                            EventType = step.EventType,
-                            Severity = step.Severity,
-                            OccurredAtUtc = step.OccurredAtUtc
-                                ?? (step.OccurredAtOffsetSeconds is int offsetSeconds
-                                    ? scenarioStartedAtUtc.AddSeconds(offsetSeconds)
-                                    : DateTime.UtcNow),
-                            Summary = step.Summary,
-                            Payload = step.Payload
-                        };
-
-                        previousEvent = simulatedEvent;
-                    }
+                    sentEvents[index] = simulatedEvent;
 
                     result = await _publisher.PublishAsync(
                         simulatedEvent,

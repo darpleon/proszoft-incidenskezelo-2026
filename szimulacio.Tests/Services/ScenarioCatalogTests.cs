@@ -23,7 +23,8 @@ public class ScenarioCatalogTests
                 "transient-failure-recovery",
                 "event-processing-error",
                 "duplicate-and-out-of-order-events",
-                "payment-outage"
+                "payment-outage",
+                "unlinked-events"
             },
             ids);
     }

@@ -15,6 +15,16 @@ const roleOptions: { value: UserRole; label: string }[] = [
   { value: "Admin", label: "Admin" },
 ];
 
+function getStatus(user: IUser) {
+  if (!user.isActive) {
+    return { label: "Deactivated", color: "gray" };
+  }
+  if (user.role === "Pending") {
+    return { label: "Awaiting approval", color: "yellow" };
+  }
+  return { label: "Active", color: "teal" };
+}
+
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Users | Incident Manager" }];
 }
@@ -90,6 +100,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
                 {users.map((item) => {
                   const isSelf = item.userId === currentUser?.userId;
                   const isSaving = savingUserId === item.userId;
+                  const status = getStatus(item);
 
                   return (
                     <Table.Tr key={item.userId} className={item.role === "Pending" && item.isActive ? "bg-[#fdf7ec]" : undefined}>
@@ -113,8 +124,8 @@ export default function Users({ loaderData }: Route.ComponentProps) {
                         />
                       </Table.Td>
                       <Table.Td>
-                        <Badge variant="light" color={item.isActive ? "teal" : "gray"}>
-                          {item.isActive ? "Active" : "Deactivated"}
+                        <Badge variant="light" color={status.color}>
+                          {status.label}
                         </Badge>
                       </Table.Td>
                       <Table.Td className="text-right">

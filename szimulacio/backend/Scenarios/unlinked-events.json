@@ -1,0 +1,40 @@
+{
+  "id": "unlinked-events",
+  "name": "Events without an incident",
+  "description": "batch-worker and file-ingest report that they are working normally again. A recovery alone does not open an incident, so these events stay unlinked and an operator can link them by hand. Run it while these services have no open incident.",
+  "steps": [
+    {
+      "delaySeconds": 0,
+      "correlationKey": "batch-worker-recovered",
+      "serviceCode": "batch-worker",
+      "eventType": "ServiceRecovered",
+      "severity": "Info",
+      "summary": "Batch worker finished the delayed jobs",
+      "payload": {
+        "queuedJobs": 0
+      }
+    },
+    {
+      "delaySeconds": 3,
+      "correlationKey": "file-ingest-recovered",
+      "serviceCode": "file-ingest",
+      "eventType": "ServiceRecovered",
+      "severity": "Info",
+      "summary": "File ingest is processing uploads again",
+      "payload": {
+        "pendingFiles": 0
+      }
+    },
+    {
+      "delaySeconds": 3,
+      "correlationKey": "batch-worker-recovered",
+      "serviceCode": "batch-worker",
+      "eventType": "ServiceRecovered",
+      "severity": "Info",
+      "summary": "Batch worker nightly run completed",
+      "payload": {
+        "durationSeconds": 340
+      }
+    }
+  ]
+}

@@ -95,6 +95,7 @@ curl -X POST http://localhost:5161/api/Simulator/scenarios/service-outage/start
 | `event-processing-error` | 22.5 one valid event, then broken events that end up on the Rejected page |
 | `duplicate-and-out-of-order-events` | 22.6 duplicate, late and out-of-order events |
 | `payment-outage` | payment-gw slows down, goes down, then recovers |
+| `unlinked-events` | batch-worker and file-ingest recover; the events stay unlinked so they can be linked by hand (run it while these services have no open incident) |
 
 A scenario has `id`, `name`, `description` and `steps`. The `description` is added to every event payload as `scenarioDescription` and shown in the description of the incident it creates.
 
